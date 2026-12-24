@@ -799,9 +799,7 @@ option number.
 func (s *Solver) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-		@<Scan one item name and its color@>
-	}
+	for p := skipSpace(buf, 0); buf[p] != 0; @<Scan one item name and its color@>
 
 	if !hasPrimary {
 		@<Unwind the option@>
@@ -815,29 +813,31 @@ func (s *Solver) readOption(buf []byte) {
 }
 
 @ @<Scan one item name and its color@>=
-name, next := token(buf, p, true)
-if name == "" {
-	failf("empty item name")
-}
-m, known := s.nameIndex[name]
-if !known {
-	failf("unknown item name: %s", name)
-}
-s.createNode(m, spacer, &hasPrimary)
-if buf[next] == ':' {
-	if m < s.second {
-		failf("primary item must be uncolored: %s", name)
+{
+	name, next := token(buf, p, true)
+	if name == "" {
+		failf("empty item name")
 	}
-	color, ce := token(buf, next+1, false)
-	if color == "" {
-		failf("missing color after %s:", name)
+	m, known := s.nameIndex[name]
+	if !known {
+		failf("unknown item name: %s", name)
 	}
-	s.nd[s.lastNode].clr = int32(s.internColor(color))
-	next = ce
-} else {
-	s.nd[s.lastNode].clr = 0
+	s.createNode(m, spacer, &hasPrimary)
+	if buf[next] == ':' {
+		if m < s.second {
+			failf("primary item must be uncolored: %s", name)
+		}
+		color, ce := token(buf, next+1, false)
+		if color == "" {
+			failf("missing color after %s:", name)
+		}
+		s.nd[s.lastNode].clr = int32(s.internColor(color))
+		next = ce
+	} else {
+		s.nd[s.lastNode].clr = 0
+	}
+	p = skipSpace(buf, next)
 }
-p = skipSpace(buf, next)
 
 @ @<Unwind the option@>=
 for s.lastNode > spacer {

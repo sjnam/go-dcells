@@ -309,9 +309,7 @@ func (s *XCCDC) optOut(opt, act int) bool {
 		q := int(s.pool[p].r)
 		optp, ii := int(s.pool[p].l), int(s.pool[q].l)
 		pp = int(s.pool[q].r)
-		if optp < 0 {
-			@<Believe or discard a trigger hint@>
-		}
+		if optp < 0 @<Believe or discard a trigger hint@>
 		@<Decide whether this entry is dead, and if so set |t|@>
 		if !dead {
 			@<Turn the trigger into a fixit for |optp|@>
@@ -344,9 +342,7 @@ for nn := opt + 1; ; nn++ {
 		continue // ii was purified before this branch began
 	}
 	sz := s.size(ii) - 1
-	if sz == 0 && p < s.second {
-		@<Give up: |opt| was this item's last option@>
-	}
+	if sz == 0 && p < s.second @<Give up: |opt| was this item's last option@>
 	nnp := int(s.set[ii+sz])
 	s.setSize(ii, sz)
 	s.set[ii+sz], s.set[p] = int32(nn), int32(nnp)
@@ -359,14 +355,16 @@ every fixit list still waiting in the queue must go back where it came from.
 Undoing them is not optional bookkeeping: those cells hold the only record of
 which witnesses were removed, and a later branch will need them.
 @<Give up: |opt| was this item's last option@>=
-for s.qfront != s.qrear {
-	p := s.qfront
-	s.qfront = int(s.pool[p].r)
-	waiting := int(s.pool[p].l)
-	s.putavail(p)
-	s.revertFixits(waiting)
+{
+	for s.qfront != s.qrear {
+		p := s.qfront
+		s.qfront = int(s.pool[p].r)
+		waiting := int(s.pool[p].l)
+		s.putavail(p)
+		s.revertFixits(waiting)
+	}
+	return false
 }
-return false
 
 @ Turning fixits back into triggers is exactly the reverse of the move that
 made them, cell for cell.
@@ -984,14 +982,16 @@ $\lfloor(c+1)/2\rfloor$, and every stage takes a fresh stamp on the way in.
 That is the whole of the mechanism, and it is why the second cell of a hint
 holds a stamp where an ordinary entry holds an item.
 @<Believe or discard a trigger hint@>=
-c := -optp - 1
-if c < s.curAge && ii == int(s.stageStamp[(c+1)>>1]) {
-	hintP, hintQ, cutoff = p, q, c
-	break // everything below is known to be inactive
+{
+	c := -optp - 1
+	if c < s.curAge && ii == int(s.stageStamp[(c+1)>>1]) {
+		hintP, hintQ, cutoff = p, q, c
+		break // everything below is known to be inactive
+	}
+	s.putavail(p) // the hint has gone stale
+	s.putavail(q)
+	continue
 }
-s.putavail(p) // the hint has gone stale
-s.putavail(q)
-continue
 
 @ Rebuilding the list is now a matter of stacking the buckets in front of
 whatever the walk did not reach. Each nonempty bucket gets a fresh hint of its
@@ -1086,11 +1086,7 @@ func (s *XCCDC) includeOption(node int) bool {
 	for k := s.active; k < s.oactive; k++ {
 		x := int(s.item[k])
 		end := x + s.size(x) - 1
-		if x >= s.second && s.match(x) != 0 {
-			@<Purify item |x|, purging the options that disagree@>
-		} else {
-			@<Cover item |x|, purging every option but |opt|@>
-		}
+		if x >= s.second && s.match(x) != 0 @<Purify item |x|, purging the options that disagree@>@/ else @<Cover item |x|, purging every option but |opt|@>
 	}
 	@<Make |opt| itself inactive@>
 	return true
@@ -1124,19 +1120,23 @@ s.active = p
 toward the right end of the set as it leaves, into the space the shrinking
 size has just vacated. Walking the other way would step on the survivors.
 @<Purify item |x|, purging the options that disagree@>=
-c := s.match(x)
-for ; end >= x; end-- {
-	optp := int(s.set[end])
-	if int(s.nd[optp].clr) != c && !s.purgeOption(optp, s.oactive) {
-		return false
+{
+	c := s.match(x)
+	for ; end >= x; end-- {
+		optp := int(s.set[end])
+		if int(s.nd[optp].clr) != c && !s.purgeOption(optp, s.oactive) {
+			return false
+		}
 	}
 }
 
 @ @<Cover item |x|, purging every option but |opt|@>=
-for ; end >= x; end-- {
-	optp := s.optionOf(int(s.set[end]))
-	if optp != opt && !s.optOut(optp, s.oactive) {
-		return false
+{
+	for ; end >= x; end-- {
+		optp := s.optionOf(int(s.set[end]))
+		if optp != opt && !s.optOut(optp, s.oactive) {
+			return false
+		}
 	}
 }
 
@@ -1352,9 +1352,7 @@ node so the runs stay separable.
 func (s *XCCDC) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-		@<Scan one item name and its color@>
-	}
+	for p := skipSpace(buf, 0); buf[p] != 0; @<Scan one item name and its color@>
 
 	if !hasPrimary {
 		@<Unwind the option@>
@@ -1371,27 +1369,29 @@ func (s *XCCDC) readOption(buf []byte) {
 Because |createNode| may put the node somewhere other than at the end, it
 returns the slot it used, and the color goes there.
 @<Scan one item name and its color@>=
-name, next := token(buf, p, true)
-if name == "" {
-	failf("empty item name")
-}
-m, known := s.nameIndex[name]
-if !known {
-	failf("unknown item name: %s", name)
-}
-at := s.createNode(m, spacer, &hasPrimary)
-if buf[next] == ':' {
-	if m < s.second {
-		failf("primary item must be uncolored: %s", name)
+{
+	name, next := token(buf, p, true)
+	if name == "" {
+		failf("empty item name")
 	}
-	color, ce := token(buf, next+1, false)
-	if color == "" {
-		failf("missing color after %s:", name)
+	m, known := s.nameIndex[name]
+	if !known {
+		failf("unknown item name: %s", name)
 	}
-	s.nd[at].clr = int32(s.internColor(color))
-	next = ce
+	at := s.createNode(m, spacer, &hasPrimary)
+	if buf[next] == ':' {
+		if m < s.second {
+			failf("primary item must be uncolored: %s", name)
+		}
+		color, ce := token(buf, next+1, false)
+		if color == "" {
+			failf("missing color after %s:", name)
+		}
+		s.nd[at].clr = int32(s.internColor(color))
+		next = ce
+	}
+	p = skipSpace(buf, next)
 }
-p = skipSpace(buf, next)
 
 @ Unwinding pops each half-built node and takes back its tally from the
 input-phase slot. The nodes of an option with no primary item all sit one

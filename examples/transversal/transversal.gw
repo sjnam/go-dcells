@@ -350,9 +350,7 @@ func (h *hwork) solve(a [][]int, n int) int {
 	for j := 0; j <= n; j++ {
 		h.u[j], h.v[j], h.p[j], h.way[j] = 0, 0, 0, 0
 	}
-	for i := 1; i <= n; i++ {
-		@<Match row |i| by an augmenting path@>
-	}
+	for i := 1; i <= n; i++ @<Match row |i| by an augmenting path@>
 	@<Add up the costs of the matching@>
 }
 
@@ -361,21 +359,23 @@ reach a column~$j$ that we have not touched yet, and |way[j]| says which column
 that way came from. When we reach a free column, the augmenting path is
 complete.
 @<Match row |i| by an augmenting path@>=
-h.p[0] = i
-j0 := 0
-for j := 0; j <= n; j++ {
-	h.minv[j], h.used[j] = big, false
-}
-for {
-	h.used[j0] = true
-	@<Find the cheapest column |j1| and its slack |delta|@>
-	@<Shift the potentials by |delta|@>
-	j0 = j1
-	if h.p[j0] == 0 {
-		break
+{
+	h.p[0] = i
+	j0 := 0
+	for j := 0; j <= n; j++ {
+		h.minv[j], h.used[j] = big, false
 	}
+	for {
+		h.used[j0] = true
+		@<Find the cheapest column |j1| and its slack |delta|@>
+		@<Shift the potentials by |delta|@>
+		j0 = j1
+		if h.p[j0] == 0 {
+			break
+		}
+	}
+	@<Go back along the path and change the partners@>
 }
-@<Go back along the path and change the partners@>
 
 @ Let |i0| be the row matched to the column that we have just touched. From
 there we look at all the columns not touched yet, update |minv|, and choose the

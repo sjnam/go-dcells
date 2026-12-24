@@ -66,24 +66,12 @@ flag.Parse()
 all := *mode == "all"
 
 @ @<Do what the mode asks@>=
-if *mode == "types" || all {
-	@<Build the 92 types and check them@>
-}
-if *mode == "us" || all {
-	@<See where $\beta US$ can go@>
-}
-if *mode == "middle" || all {
-	@<Count the tilings with a given middle tile@>
-}
-if *mode == "corners" || all {
-	@<Take the solutions apart into quadrants@>
-}
-if *mode == "plane" || all {
-	@<Ask which tilings survive@>
-}
-if *mode == "census" || all {
-	@<Census of $A_6$, and the dragon sequence@>
-}
+if *mode == "types" || all @<Build the 92 types and check them@>
+if *mode == "us" || all @<See where $\beta US$ can go@>
+if *mode == "middle" || all @<Count the tilings with a given middle tile@>
+if *mode == "corners" || all @<Take the solutions apart into quadrants@>
+if *mode == "plane" || all @<Ask which tilings survive@>
+if *mode == "census" || all @<Census of $A_6$, and the dragon sequence@>
 
 @* The 92 types.
 Page 385 of Volume~1 gives 22 ``basic codes,'' each a quadruple of symbols, and
@@ -212,20 +200,22 @@ var number = func() map[string]int {
 tile, and that $\beta QTY$ comes out as Volume~1 says.
 
 @<Build the 92 types and check them@>=
-fmt.Printf("%d tetrad types built from the codes of exercise 2.3.4.3-5\n",
-	len(types))
-seen := map[[4]string]string{}
-for i, q := range quads {
-	if prev, dup := seen[q]; dup {
-		fmt.Printf("  %s and %s are the same tile\n",
-			printName(prev), printName(types[i]))
+{
+	fmt.Printf("%d tetrad types built from the codes of exercise 2.3.4.3-5\n",
+		len(types))
+	seen := map[[4]string]string{}
+	for i, q := range quads {
+		if prev, dup := seen[q]; dup {
+			fmt.Printf("  %s and %s are the same tile\n",
+				printName(prev), printName(types[i]))
+		}
+		seen[q] = types[i]
 	}
-	seen[q] = types[i]
+	fmt.Printf("  %d distinct tiles among them\n", len(seen))
+	fmt.Printf("  BQTY = %v, and Volume 1 says (3QY, 4QY, 2T, 1T)\n",
+		quarters("BQTY"))
+	@<Check the block printed in answer 2.3.4.3--5@>
 }
-fmt.Printf("  %d distinct tiles among them\n", len(seen))
-fmt.Printf("  BQTY = %v, and Volume 1 says (3QY, 4QY, 2T, 1T)\n",
-	quarters("BQTY"))
-@<Check the block printed in answer 2.3.4.3--5@>
 
 @ Answer 2.3.4.3--5 of Volume~1 prints a whole $7\times7$ block of a tiling,
 49 names, and that is the best test the transcription above can be given: if
@@ -433,11 +423,11 @@ it at the lower left, so it can appear only in the top row or at the left of
 the next-to-top row---which is $n+1$ cells.
 
 @<See where $\beta US$ can go@>=
-fmt.Println("Where beta-US can go")
-us := number["BUS"]
-@<Rule out the two corners answer 121 names@>
-for _, s := range [][2]int{{4, 4}, {4, 6}, {5, 5}, {6, 4}} {
-	@<Report the cells of an $m\times n$ array that $\beta US$ can reach@>
+{
+	fmt.Println("Where beta-US can go")
+	us := number["BUS"]
+	@<Rule out the two corners answer 121 names@>
+	for _, s := range [][2]int{{4, 4}, {4, 6}, {5, 5}, {6, 4}} @<Report the cells of an $m\times n$ array that $\beta US$ can reach@>
 }
 
 @ ``There are no $2\times2$ solutions with $\beta US$ at lower right;
@@ -461,37 +451,41 @@ for _, c := range []struct {
 }
 
 @ @<Report the cells of an $m\times n$ array that $\beta US$ can reach@>=
-m, n := s[0], s[1]
-var ok [][2]int
-for i := 0; i < m; i++ {
-	for j := 0; j < n; j++ {
-		if len(solve(m, n, map[[2]int]int{{i, j}: us}, 1)) > 0 {
-			ok = append(ok, [2]int{i, j})
+{
+	m, n := s[0], s[1]
+	var ok [][2]int
+	for i := 0; i < m; i++ {
+		for j := 0; j < n; j++ {
+			if len(solve(m, n, map[[2]int]int{{i, j}: us}, 1)) > 0 {
+				ok = append(ok, [2]int{i, j})
+			}
 		}
 	}
+	fmt.Printf("  %dx%d: %d of the %d cells admit it, and n+1 = %d\n",
+		m, n, len(ok), m*n, n+1)
+	fmt.Printf("    they are %v\n", ok)
 }
-fmt.Printf("  %dx%d: %d of the %d cells admit it, and n+1 = %d\n",
-	m, n, len(ok), m*n, n+1)
-fmt.Printf("    they are %v\n", ok)
 
 @* The tilings with a given middle tile.
 Part (b) asks for the $(2^k-1)\times(2^k-1)$ tilings whose middle tile is
 $\delta RD$, and part (c) for four more middles. One call apiece.
 
 @<Count the tilings with a given middle tile@>=
-fmt.Println("Tilings of a (2^k-1)x(2^k-1) board with a given middle tile")
-for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
-	fmt.Printf("  %s", printName(name))
-	for k := 1; k <= *deep; k++ {
-		n := 1<<k - 1
-		t := time.Now()
-		got := len(solve(n, n, map[[2]int]int{{n / 2, n / 2}: number[name]}, 0))
-		fmt.Printf("  %dx%d: %-3d(%s)", n, n, got,
-			time.Since(t).Round(time.Millisecond))
+{
+	fmt.Println("Tilings of a (2^k-1)x(2^k-1) board with a given middle tile")
+	for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
+		fmt.Printf("  %s", printName(name))
+		for k := 1; k <= *deep; k++ {
+			n := 1<<k - 1
+			t := time.Now()
+			got := len(solve(n, n, map[[2]int]int{{n / 2, n / 2}: number[name]}, 0))
+			fmt.Printf("  %dx%d: %-3d(%s)", n, n, got,
+				time.Since(t).Round(time.Millisecond))
+		}
+		fmt.Println()
 	}
-	fmt.Println()
+	@<Try all 92 in the middle of a $7\times7$ board@>
 }
-@<Try all 92 in the middle of a $7\times7$ board@>
 
 @ @<Read the command line@>=
 deep := flag.Int("k", 4, "how far to push the (2^k-1)x(2^k-1) boards")
@@ -532,29 +526,29 @@ func quadrants(k int) [4]grid {
 		for i, name := range []string{"Aa", "Ab", "Ac", "Ad"} {
 			out[i] = grid{{number[name]}}
 		}
-	} else {
-		@<Grow the four blocks from the four smaller ones@>
-	}
+	} else @<Grow the four blocks from the four smaller ones@>
 	cache[k] = out
 	return out
 }
 
 @ @<Grow the four blocks from the four smaller ones@>=
-prev := quadrants(k - 1)
-n, h := 1<<k-1, 1<<(k-1)-1
-for i, mid := range []string{"ENa", "ENb", "ENc", "ENd"} {
-	fix := map[[2]int]int{}
-	prev[0].pin(fix, 0, 0)
-	prev[1].pin(fix, 0, h+1)
-	prev[2].pin(fix, h+1, 0)
-	prev[3].pin(fix, h+1, h+1)
-	fix[[2]int{h, h}] = number[mid]
-	sols := solve(n, n, fix, 0)
-	if len(sols) != 1 {
-		fmt.Printf("  the cross of level %d, middle %s, can be filled in"+
-			" %d ways\n", k, printName(mid), len(sols))
+{
+	prev := quadrants(k - 1)
+	n, h := 1<<k-1, 1<<(k-1)-1
+	for i, mid := range []string{"ENa", "ENb", "ENc", "ENd"} {
+		fix := map[[2]int]int{}
+		prev[0].pin(fix, 0, 0)
+		prev[1].pin(fix, 0, h+1)
+		prev[2].pin(fix, h+1, 0)
+		prev[3].pin(fix, h+1, h+1)
+		fix[[2]int{h, h}] = number[mid]
+		sols := solve(n, n, fix, 0)
+		if len(sols) != 1 {
+			fmt.Printf("  the cross of level %d, middle %s, can be filled in"+
+				" %d ways\n", k, printName(mid), len(sols))
+		}
+		out[i] = sols[0]
 	}
-	out[i] = sols[0]
 }
 
 @ Now the claims. Answer 121(b) says the unique tiling with $\delta RD$ in the
@@ -565,16 +559,18 @@ $A$, $D$, $C$, that both of those work for $\delta LU$ and $\delta SU$ as well,
 and that $\delta SU$ has 54 more besides.
 
 @<Take the solutions apart into quadrants@>=
-fmt.Println("What the solutions look like")
-k := *deep
-n, h := 1<<k-1, 1<<(k-1)-1
-prev := quadrants(k - 1)
-letters := []string{"A", "B", "C", "D"}
-for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
-	sols := solve(n, n, map[[2]int]int{{h, h}: number[name]}, 0)
-	@<Tally the corners of each solution@>
+{
+	fmt.Println("What the solutions look like")
+	k := *deep
+	n, h := 1<<k-1, 1<<(k-1)-1
+	prev := quadrants(k - 1)
+	letters := []string{"A", "B", "C", "D"}
+	for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
+		sols := solve(n, n, map[[2]int]int{{h, h}: number[name]}, 0)
+		@<Tally the corners of each solution@>
+	}
+	@<Look at the 54 solutions that are not made of quadrants@>
 }
-@<Look at the 54 solutions that are not made of quadrants@>
 
 @ @<Tally the corners of each solution@>=
 tally := map[string]int{}
@@ -668,30 +664,32 @@ already dead. One level of extension kills all but one for four of the five
 tiles. For $\delta SU$ it takes two.
 
 @<Ask which tilings survive@>=
-fmt.Println("Which tilings extend to larger boards")
-for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
-	base := solve(7, 7, map[[2]int]int{{3, 3}: number[name]}, 0)
-	for _, k := range []int{4, 5} {
-		@<Count the $7\times7$ tilings that are middles of larger ones@>
+{
+	fmt.Println("Which tilings extend to larger boards")
+	for _, name := range []string{"ERD", "ERU", "ELD", "ELU", "ESU"} {
+		base := solve(7, 7, map[[2]int]int{{3, 3}: number[name]}, 0)
+		for _, k := range []int{4, 5} @<Count the $7\times7$ tilings that are middles of larger ones@>
 	}
 }
 
 @ @<Count the $7\times7$ tilings that are middles of larger ones@>=
-n, h := 1<<k-1, 1<<(k-1)-1
-t := time.Now()
-up := solve(n, n, map[[2]int]int{{h, h}: number[name]}, 0)
-live := map[int]bool{}
-for _, s := range up {
-	c := s.block(h-3, h-3, 7)
-	for i, b := range base {
-		if c.same(b) {
-			live[i] = true
+{
+	n, h := 1<<k-1, 1<<(k-1)-1
+	t := time.Now()
+	up := solve(n, n, map[[2]int]int{{h, h}: number[name]}, 0)
+	live := map[int]bool{}
+	for _, s := range up {
+		c := s.block(h-3, h-3, 7)
+		for i, b := range base {
+			if c.same(b) {
+				live[i] = true
+			}
 		}
 	}
+	fmt.Printf("  %s: %d of the %d tilings of 7x7 are the middle of one of the"+
+		" %d tilings of %dx%d (%s)\n", printName(name), len(live), len(base),
+		len(up), n, n, time.Since(t).Round(time.Second))
 }
-fmt.Printf("  %s: %d of the %d tilings of 7x7 are the middle of one of the"+
-	" %d tilings of %dx%d (%s)\n", printName(name), len(live), len(base),
-	len(up), n, n, time.Since(t).Round(time.Second))
 
 @* The census, and the dragon.
 Answer 121 closes with two remarks in brackets. The first: ``Each of the other
@@ -700,25 +698,27 @@ six are $\beta US$ and the five tiles of parts (b) and (c), and $A_6$ is
 $63\times63$, so this is a census.
 
 @<Census of $A_6$, and the dragon sequence@>=
-fmt.Println("The census of A_6")
-a := quadrants(6)[0]
-used := map[int]bool{}
-for _, row := range a {
-	for _, t := range row {
-		used[t] = true
+{
+	fmt.Println("The census of A_6")
+	a := quadrants(6)[0]
+	used := map[int]bool{}
+	for _, row := range a {
+		for _, t := range row {
+			used[t] = true
+		}
 	}
-}
-var absent []string
-for t := range types {
-	if !used[t] {
-		absent = append(absent, printName(types[t]))
+	var absent []string
+	for t := range types {
+		if !used[t] {
+			absent = append(absent, printName(types[t]))
+		}
 	}
+	sort.Strings(absent)
+	fmt.Printf("  A_6 is %dx%d and uses %d of the 92 types\n",
+		len(a), len(a), len(used))
+	fmt.Printf("  missing: %s\n", strings.Join(absent, " "))
+	@<Look for the dragon sequence on the edges@>
 }
-sort.Strings(absent)
-fmt.Printf("  A_6 is %dx%d and uses %d of the 92 types\n",
-	len(a), len(a), len(used))
-fmt.Printf("  missing: %s\n", strings.Join(absent, " "))
-@<Look for the dragon sequence on the edges@>
 
 @ The second remark: ``the `dragon sequence' (see answer 4.5.3--41) arises in
 the colors at the edges of $A_\infty$, $B_\infty$, $C_\infty$, $D_\infty$.''

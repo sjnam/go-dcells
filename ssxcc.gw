@@ -611,9 +611,7 @@ not beat it---so it takes that one's place without further ado. (A plain
 @<Visiting a solution@>=
 func (s *XCC) visit(level int) bool {
 	s.count++
-	if s.minimizing {
-		@<Put the new cover on the podium@>
-	}
+	if s.minimizing @<Put the new cover on the podium@>
 	sol := make([]Option, level)
 	for k := 0; k < level; k++ {
 		sol[k] = s.option(int(s.choice[k]))
@@ -915,18 +913,20 @@ sits at the root of the heap. The newcomer starts at the root as well and
 sinks, trading places with its dearer child, until neither child is dearer
 than it is. The new root is the new cutoff.
 @<Put the new cover on the podium@>=
-h, i := s.podium, 0
-for j := 1; j < len(h); j = 2*i + 1 {
-	if j+1 < len(h) && h[j+1] > h[j] {
-		j++ // the dearer child
+{
+	h, i := s.podium, 0
+	for j := 1; j < len(h); j = 2*i + 1 {
+		if j+1 < len(h) && h[j+1] > h[j] {
+			j++ // the dearer child
+		}
+		if h[j] <= s.cost {
+			break
+		}
+		h[i] = h[j]
+		i = j
 	}
-	if h[j] <= s.cost {
-		break
-	}
-	h[i] = h[j]
-	i = j
+	h[i] = s.cost
 }
-h[i] = s.cost
 
 @ The tax does more than supply a bound. Suppose a node has committed options
 costing |cost| and still owes |taxDue|, and let $o$ be an option with net cost
@@ -975,9 +975,7 @@ if s.minimizing {
 	if level > 0 {
 		p = int(s.sweptAt[level-1])
 	}
-	for ; p < len(s.byNet) && s.byNet[p].net >= budget; p++ {
-		@<Delete option |s.byNet[p]| from the active sets, or give up@>
-	}
+	for ; p < len(s.byNet) && s.byNet[p].net >= budget; p++ @<Delete option |s.byNet[p]| from the active sets, or give up@>
 	s.sweptAt = ensure(s.sweptAt, level+1)
 	s.sweptAt[level] = int32(p)
 }
@@ -990,21 +988,23 @@ option leaves it deleted from some sets and not others, but that does no harm,
 because the parent's |restoreSizes| is the next thing to happen. At the root
 there is no parent, and giving up there means the search is over.
 @<Delete option |s.byNet[p]| from the active sets, or give up@>=
-for nn := int(s.byNet[p].node); s.nd[nn].itm > 0; nn++ {
-	u, v := int(s.nd[nn].itm), int(s.nd[nn].loc)
-	if s.pos(u) >= s.active || v >= u+s.size(u) {
-		continue // an inactive item, or one this option has already left
+{
+	for nn := int(s.byNet[p].node); s.nd[nn].itm > 0; nn++ {
+		u, v := int(s.nd[nn].itm), int(s.nd[nn].loc)
+		if s.pos(u) >= s.active || v >= u+s.size(u) {
+			continue // an inactive item, or one this option has already left
+		}
+		ss := s.size(u) - 1
+		if ss == 0 && u < s.second {
+			s.forced = 0
+			return true // a primary item has nothing left that it can afford
+		}
+		nnp := int(s.set[u+ss])
+		s.setSize(u, ss)
+		s.set[u+ss], s.set[v] = int32(nn), int32(nnp)
+		s.nd[nn].loc, s.nd[nnp].loc = int32(u+ss), int32(v)
+		s.updates++
 	}
-	ss := s.size(u) - 1
-	if ss == 0 && u < s.second {
-		s.forced = 0
-		return true // a primary item has nothing left that it can afford
-	}
-	nnp := int(s.set[u+ss])
-	s.setSize(u, ss)
-	s.set[u+ss], s.set[v] = int32(nn), int32(nnp)
-	s.nd[nn].loc, s.nd[nnp].loc = int32(u+ss), int32(v)
-	s.updates++
 }
 
 @ The line is laid out once, after the tax, since the net costs are fixed from
@@ -1180,9 +1180,7 @@ node so the runs stay separable.
 func (s *XCC) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-		@<Scan one item name and its color@>
-	}
+	for p := skipSpace(buf, 0); buf[p] != 0; @<Scan one item name and its color@>
 
 	if !hasPrimary {
 		@<Unwind the option@>
@@ -1197,29 +1195,31 @@ func (s *XCC) readOption(buf []byte) {
 
 @ A color may follow a name after a colon---but only on a secondary item.
 @<Scan one item name and its color@>=
-name, next := token(buf, p, true)
-if name == "" {
-	failf("empty item name")
-}
-m, known := s.nameIndex[name]
-if !known {
-	failf("unknown item name: %s", name)
-}
-s.createNode(m, spacer, &hasPrimary)
-if buf[next] == ':' {
-	if m < s.second {
-		failf("primary item must be uncolored: %s", name)
+{
+	name, next := token(buf, p, true)
+	if name == "" {
+		failf("empty item name")
 	}
-	color, ce := token(buf, next+1, false)
-	if color == "" {
-		failf("missing color after %s:", name)
+	m, known := s.nameIndex[name]
+	if !known {
+		failf("unknown item name: %s", name)
 	}
-	s.nd[s.lastNode].clr = int32(s.internColor(color))
-	next = ce
-} else {
-	s.nd[s.lastNode].clr = 0
+	s.createNode(m, spacer, &hasPrimary)
+	if buf[next] == ':' {
+		if m < s.second {
+			failf("primary item must be uncolored: %s", name)
+		}
+		color, ce := token(buf, next+1, false)
+		if color == "" {
+			failf("missing color after %s:", name)
+		}
+		s.nd[s.lastNode].clr = int32(s.internColor(color))
+		next = ce
+	} else {
+		s.nd[s.lastNode].clr = 0
+	}
+	p = skipSpace(buf, next)
 }
-p = skipSpace(buf, next)
 
 @ Unwinding pops each half-built node and takes back its tally from the
 input-phase slot.
@@ -1684,9 +1684,7 @@ func randomXCCProblem(rng *rand.Rand) (input string, price map[string]int) {
 	b.WriteString(strings.Join(names, " "))
 	b.WriteString(" | x y\n")
 	price = map[string]int{}
-	for i := 0; i < 4+rng.Intn(10); i++ {
-		@<Write a random option with a price@>
-	}
+	for i := 0; i < 4+rng.Intn(10); i++ @<Write a random option with a price@>
 	return b.String(), price
 }
 
@@ -1694,24 +1692,26 @@ func randomXCCProblem(rng *rand.Rand) (input string, price map[string]int) {
 one---and each secondary item with probability one third, in one of two
 colors.
 @<Write a random option with a price@>=
-var opt []string
-for _, name := range names {
-	if rng.Intn(2) == 0 {
-		opt = append(opt, name)
+{
+	var opt []string
+	for _, name := range names {
+		if rng.Intn(2) == 0 {
+			opt = append(opt, name)
+		}
 	}
-}
-if len(opt) == 0 {
-	opt = append(opt, names[rng.Intn(len(names))])
-}
-for _, sec := range []string{"x", "y"} {
-	if rng.Intn(3) == 0 {
-		opt = append(opt, sec+":"+string(rune('A'+rng.Intn(2))))
+	if len(opt) == 0 {
+		opt = append(opt, names[rng.Intn(len(names))])
 	}
+	for _, sec := range []string{"x", "y"} {
+		if rng.Intn(3) == 0 {
+			opt = append(opt, sec+":"+string(rune('A'+rng.Intn(2))))
+		}
+	}
+	line := strings.Join(opt, " ")
+	price[line] = rng.Intn(40) - 10
+	b.WriteString(line)
+	b.WriteString("\n")
 }
-line := strings.Join(opt, " ")
-price[line] = rng.Intn(40) - 10
-b.WriteString(line)
-b.WriteString("\n")
 
 @ @(ssxcc_test.go@>=
 func TestMinimizeMatchesSearch(t *testing.T) {

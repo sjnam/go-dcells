@@ -49,22 +49,14 @@ lim := flag.Int("lim", 24, "largest polycube the orbit search will look for")
 flag.Parse()
 
 @ @<Do what the mode asks@>=
-if *mode == "group" || *mode == "all" {
-	@<Check the 24 rotations@>
-}
+if *mode == "group" || *mode == "all" @<Check the 24 rotations@>
 if *mode == "types" || *mode == "all" {
 	@<Count the subgroups and the symmetry types@>
 	@<Check what the answer says about particular types@>
 }
-if *mode == "grow" || *mode == "all" {
-	@<Grow every polycube and watch for new types@>
-}
-if *mode == "min" || *mode == "all" {
-	@<Find the smallest polycube of each type@>
-}
-if *mode == "printed" || *mode == "all" {
-	@<Weigh the pictures in answer 387@>
-}
+if *mode == "grow" || *mode == "all" @<Grow every polycube and watch for new types@>
+if *mode == "min" || *mode == "all" @<Find the smallest polycube of each type@>
+if *mode == "printed" || *mode == "all" @<Weigh the pictures in answer 387@>
 
 @* The rotations of a cube.
 A signed permutation of the three coordinates is a matrix with one nonzero
@@ -149,28 +141,30 @@ for _, m := range ms {
 }
 
 @ @<Check the 24 rotations@>=
-fmt.Println("the 24 rotations")
-byDet := map[mat]bool{}
-for _, m := range rot {
-	byDet[m] = true
-}
-byRule := map[mat]bool{}
-for i, m := range ms {
-	@<Count inversions and complementations of symmetry |i|@>
-	if (invs+comps)%2 == 0 {
-		byRule[m] = true
+{
+	fmt.Println("the 24 rotations")
+	byDet := map[mat]bool{}
+	for _, m := range rot {
+		byDet[m] = true
 	}
-}
-same := len(byDet) == len(byRule)
-for m := range byDet {
-	if !byRule[m] {
-		same = false
+	byRule := map[mat]bool{}
+	for i, m := range ms {
+		@<Count inversions and complementations of symmetry |i|@>
+		if (invs+comps)%2 == 0 {
+			byRule[m] = true
+		}
 	}
+	same := len(byDet) == len(byRule)
+	for m := range byDet {
+		if !byRule[m] {
+			same = false
+		}
+	}
+	fmt.Printf("  %d signed permutations, %d with determinant +1, %d with"+
+		" inversions+complementations even; the two agree: %v\n",
+		len(ms), len(byDet), len(byRule), same)
+	@<Check the rotation the answer works out@>
 }
-fmt.Printf("  %d signed permutations, %d with determinant +1, %d with"+
-	" inversions+complementations even; the two agree: %v\n",
-	len(ms), len(byDet), len(byRule), same)
-@<Check the rotation the answer works out@>
 
 @ @<Count inversions and complementations of symmetry |i|@>=
 p, s := perms[i], signs[i]
@@ -656,38 +650,40 @@ all the small ones. Grow them a cubie at a time, keep one representative of
 each rotation class, and note when a type first shows up.
 
 @<Grow every polycube and watch for new types@>=
-fmt.Printf("growing every polycube up to %d cubies\n", *top)
-cur := map[string]bool{canon(rot, []vec{{0, 0, 0}}): true}
-firstAt := map[string]int{}
-firstIs := map[string]string{}
-for n := 1; n <= *top; n++ {
-	if n > 1 {
-		@<Add one cubie in every way@>
+{
+	fmt.Printf("growing every polycube up to %d cubies\n", *top)
+	cur := map[string]bool{canon(rot, []vec{{0, 0, 0}}): true}
+	firstAt := map[string]int{}
+	firstIs := map[string]string{}
+	for n := 1; n <= *top; n++ {
+		if n > 1 @<Add one cubie in every way@>
+		@<Record any type seen for the first time@>
+		fmt.Printf("  %2d cubies: %6d polycubes\n", n, len(cur))
 	}
-	@<Record any type seen for the first time@>
-	fmt.Printf("  %2d cubies: %6d polycubes\n", n, len(cur))
+	@<Report the smallest polycube of each type@>
 }
-@<Report the smallest polycube of each type@>
 
 @ @<Add one cubie in every way@>=
-next := map[string]bool{}
-for s := range cur {
-	p := unkey(s)
-	in := map[vec]bool{}
-	for _, c := range p {
-		in[c] = true
-	}
-	for _, c := range p {
-		for _, d := range []vec{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
-			{0, -1, 0}, {0, 0, 1}, {0, 0, -1}} {
-			q := vec{c.x + d.x, c.y + d.y, c.z + d.z}
-			if !in[q] {
-				next[canon(rot, append(append([]vec{}, p...), q))] = true
+{
+	next := map[string]bool{}
+	for s := range cur {
+		p := unkey(s)
+		in := map[vec]bool{}
+		for _, c := range p {
+			in[c] = true
+		}
+		for _, c := range p {
+			for _, d := range []vec{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+				{0, -1, 0}, {0, 0, 1}, {0, 0, -1}} {
+				q := vec{c.x + d.x, c.y + d.y, c.z + d.z}
+				if !in[q] {
+					next[canon(rot, append(append([]vec{}, p...), q))] = true
+				}
 			}
 		}
 	}
+	cur = next
 }
-cur = next
 
 @ @<Record any type seen for the first time@>=
 for s := range cur {
@@ -748,23 +744,23 @@ the box, and look for a set of orbits with $n$ cubies between them that is
 connected and has exactly the symmetries asked for. Nothing is missed.
 
 @<Find the smallest polycube of each type@>=
-fmt.Println("the smallest polycube of each type")
-for i, c := range rotCls {
-	nm := nameOf(rot, c[0], len(c))
-	var found []vec
-	for n := 1; n <= *lim && found == nil; n++ {
-		found = smallest(rot, rotIdx, rotCls, c[0], n)
-		if found != nil {
-			fmt.Printf("  (%-4s %-11s %2d cubies:  %s\n",
-				roman(i+1)+")", nm, n, show(found))
-			if nm == "even" {
-				@<Look for the core of eight answer 387 describes@>
+{
+	fmt.Println("the smallest polycube of each type")
+	for i, c := range rotCls {
+		nm := nameOf(rot, c[0], len(c))
+		var found []vec
+		for n := 1; n <= *lim && found == nil; n++ {
+			found = smallest(rot, rotIdx, rotCls, c[0], n)
+			if found != nil {
+				fmt.Printf("  (%-4s %-11s %2d cubies:  %s\n",
+					roman(i+1)+")", nm, n, show(found))
+				if nm == "even" @<Look for the core of eight answer 387 describes@>
 			}
 		}
-	}
-	if found == nil {
-		fmt.Printf("  (%-4s %-11s nothing up to %d cubies\n",
-			roman(i+1)+")", nm, *lim)
+		if found == nil {
+			fmt.Printf("  (%-4s %-11s nothing up to %d cubies\n",
+				roman(i+1)+")", nm, *lim)
+		}
 	}
 }
 
@@ -774,14 +770,16 @@ surrounding a central core of 8.'' A core of 8 can only be a $2\times2\times2$
 block, so I look for one and count what is left over.
 
 @<Look for the core of eight answer 387 describes@>=
-core := 0
-for _, c := range found {
-	if c.x >= 1 && c.x <= 2 && c.y >= 1 && c.y <= 2 && c.z >= 1 && c.z <= 2 {
-		core++
+{
+	core := 0
+	for _, c := range found {
+		if c.x >= 1 && c.x <= 2 && c.y >= 1 && c.y <= 2 && c.z >= 1 && c.z <= 2 {
+			core++
+		}
 	}
+	fmt.Printf("        of those, %d form a 2x2x2 block and %d surround it\n",
+		core, len(found)-core)
 }
-fmt.Printf("        of those, %d form a 2x2x2 block and %d surround it\n",
-	core, len(found)-core)
 
 @ @<Functions@>=
 func smallest(rot []mat, rotIdx map[mat]int, cls [][]grp, g grp, n int) []vec {
@@ -869,9 +867,7 @@ is too big for what is left.
 @<Functions@>=
 func pickOrbits(rot []mat, rotIdx map[mat]int, cls [][]grp, g grp,
 	orbs [][]vec, from, left int, chosen []vec) []vec {
-	if left == 0 {
-		@<Report these orbits if they make the polycube we want@>
-	}
+	if left == 0 @<Report these orbits if they make the polycube we want@>
 	for j := from; j < len(orbs); j++ {
 		if len(orbs[j]) > left {
 			break
@@ -885,20 +881,22 @@ func pickOrbits(rot []mat, rotIdx map[mat]int, cls [][]grp, g grp,
 }
 
 @ @<Report these orbits if they make the polycube we want@>=
-p := make([]vec, len(chosen))
-for i, c := range chosen {
-	p[i] = vec{c.x / 2, c.y / 2, c.z / 2}
-}
-if !connected(p) {
+{
+	p := make([]vec, len(chosen))
+	for i, c := range chosen {
+		p[i] = vec{c.x / 2, c.y / 2, c.z / 2}
+	}
+	if !connected(p) {
+		return nil
+	}
+	h := symgroup(rot, rotIdx, p)
+	for _, c := range cls {
+		if sameClass(c, g) && sameClass(c, h) {
+			return shift(p)
+		}
+	}
 	return nil
 }
-h := symgroup(rot, rotIdx, p)
-for _, c := range cls {
-	if sameClass(c, g) && sameClass(c, h) {
-		return shift(p)
-	}
-}
-return nil
 
 @ @<Functions@>=
 func sameClass(c []grp, g grp) bool {
@@ -965,22 +963,22 @@ argument for type (vi), because six cubies can show five top faces; but the
 picture still cannot be of six cubies, for another reason, given below.
 
 @<Weigh the pictures in answer 387@>=
-fmt.Println("weighing the pictures against the minimum")
-printed := map[string]int{"full": 1, "even": 9, "8-fold": 2, "6-fold": 3,
-	"90 deg": 8, "bidiagonal": 5, "tricentral": 6, "120 deg": 3,
-	"diagonal": 3, "axial": 4, "none": 4}
-@<Find, for each size, the most top faces a polycube of each type can show@>
-@<Say which pictures are too big@>
-@<Look at the type (v) picture itself@>
-@<Look at the type (vi) picture itself@>
+{
+	fmt.Println("weighing the pictures against the minimum")
+	printed := map[string]int{"full": 1, "even": 9, "8-fold": 2, "6-fold": 3,
+		"90 deg": 8, "bidiagonal": 5, "tricentral": 6, "120 deg": 3,
+		"diagonal": 3, "axial": 4, "none": 4}
+	@<Find, for each size, the most top faces a polycube of each type can show@>
+	@<Say which pictures are too big@>
+	@<Look at the type (v) picture itself@>
+	@<Look at the type (vi) picture itself@>
+}
 
 @ @<Find, for each size, the most top faces a polycube of each type can show@>=
 mostTops := map[string]map[int]int{}
 cur := map[string]bool{canon(rot, []vec{{0, 0, 0}}): true}
 for n := 1; n <= 6; n++ {
-	if n > 1 {
-		@<Add one cubie in every way@>
-	}
+	if n > 1 @<Add one cubie in every way@>
 	for s := range cur {
 		p := unkey(s)
 		nm := typeName(rot, rotIdx, rotCls, p)
@@ -1078,18 +1076,14 @@ The loop above leaves |cur| holding the polycubes of six cubies, so one more
 round of growth gives those of seven.
 @<Look at the type (vi) picture itself@>=
 for n := 6; n <= 7; n++ {
-	if n == 7 {
-		@<Add one cubie in every way@>
-	}
+	if n == 7 @<Add one cubie in every way@>
 	ways, notFlat := 0, map[string]int{}
 	for s := range cur {
 		p := unkey(s)
 		if typeName(rot, rotIdx, rotCls, p) != "bidiagonal" {
 			continue
 		}
-		for _, m := range rot {
-			@<Count |m| if it shows a T of exposed tops at one height@>
-		}
+		for _, m := range rot @<Count |m| if it shows a T of exposed tops at one height@>
 	}
 	fmt.Printf("  bidiagonal, %d cubies: %d orientations show a T of top faces"+
 		" at one height", n, ways)
@@ -1103,44 +1097,46 @@ for n := 6; n <= 7; n++ {
 other three as neighbours; so the level holds a T among its exposed tops
 exactly when one of them has at least three exposed neighbours.
 @<Count |m| if it shows a T of exposed tops at one height@>=
-q := make([]vec, len(p))
-in := map[vec]bool{}
-for j, c := range p {
-	q[j] = act(m, c)
-	in[q[j]] = true
-}
-level := map[int][]vec{}
-exposed := 0
-for _, c := range q {
-	if !in[vec{c.x, c.y, c.z + 1}] {
-		level[c.z] = append(level[c.z], c)
-		exposed++
+{
+	q := make([]vec, len(p))
+	in := map[vec]bool{}
+	for j, c := range p {
+		q[j] = act(m, c)
+		in[q[j]] = true
 	}
-}
-isT := false
-for _, cs := range level {
-	for _, c := range cs {
-		nb := 0
-		for _, d := range cs {
-			if abs(c.x-d.x)+abs(c.y-d.y) == 1 {
-				nb++
+	level := map[int][]vec{}
+	exposed := 0
+	for _, c := range q {
+		if !in[vec{c.x, c.y, c.z + 1}] {
+			level[c.z] = append(level[c.z], c)
+			exposed++
+		}
+	}
+	isT := false
+	for _, cs := range level {
+		for _, c := range cs {
+			nb := 0
+			for _, d := range cs {
+				if abs(c.x-d.x)+abs(c.y-d.y) == 1 {
+					nb++
+				}
+			}
+			if nb >= 3 {
+				isT = true
 			}
 		}
-		if nb >= 3 {
-			isT = true
-		}
 	}
-}
-if isT {
-	ways++
-	flat := true
-	for _, c := range q {
-		if c.z != q[0].z {
-			flat = false
+	if isT {
+		ways++
+		flat := true
+		for _, c := range q {
+			if c.z != q[0].z {
+				flat = false
+			}
 		}
-	}
-	if !flat {
-		notFlat[show(shift(q))] = exposed
+		if !flat {
+			notFlat[show(shift(q))] = exposed
+		}
 	}
 }
 

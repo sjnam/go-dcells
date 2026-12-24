@@ -332,24 +332,24 @@ func patterns(t int, needStrict bool) []pattern {
 	seen := map[string]bool{}
 	for m := 1; m <= t; m++ {
 		for n := 1; m+n <= t+1; n++ {
-			for _, p := range tilings(m, n, t) {
-				@<Keep |p| if it is a pattern we want@>
-			}
+			for _, p := range tilings(m, n, t) @<Keep |p| if it is a pattern we want@>
 		}
 	}
 	return out
 }
 
 @ @<Keep |p| if it is a pattern we want@>=
-if len(p.rs) != t || !p.reduced() || !p.distinctIntervals() {
-	continue
-}
-if needStrict && !p.strict() {
-	continue
-}
-if c := p.canon(); !seen[c] {
-	seen[c] = true
-	out = append(out, p)
+{
+	if len(p.rs) != t || !p.reduced() || !p.distinctIntervals() {
+		continue
+	}
+	if needStrict && !p.strict() {
+		continue
+	}
+	if c := p.canon(); !seen[c] {
+		seen[c] = true
+		out = append(out, p)
+	}
 }
 
 @* The census.
@@ -402,22 +402,22 @@ func gridProblem(m, n int) string {
 	}
 	b.WriteByte('\n')
 	for r0 := 0; r0 < m; r0++ {
-		for r1 := r0 + 1; r1 <= m; r1++ {
-			@<Write the options with rows |r0| to |r1|@>
-		}
+		for r1 := r0 + 1; r1 <= m; r1++ @<Write the options with rows |r0| to |r1|@>
 	}
 	return b.String()
 }
 
 @ @<Write the options with rows |r0| to |r1|@>=
-for c0 := 0; c0 < n; c0++ {
-	for c1 := c0 + 1; c1 <= n; c1++ {
-		for i := r0; i < r1; i++ {
-			for j := c0; j < c1; j++ {
-				fmt.Fprintf(&b, "c%d.%d ", i, j)
+{
+	for c0 := 0; c0 < n; c0++ {
+		for c1 := c0 + 1; c1 <= n; c1++ {
+			for i := r0; i < r1; i++ {
+				for j := c0; j < c1; j++ {
+					fmt.Fprintf(&b, "c%d.%d ", i, j)
+				}
 			}
+			b.WriteByte('\n')
 		}
-		b.WriteByte('\n')
 	}
 }
 
@@ -435,9 +435,7 @@ for _, t := range []int{7, 8} {
 	live := 0
 	fmt.Printf("order %d: %d patterns with distinct intervals %v,"+
 		" of which %d are motley\n", t, len(ps), sizes, len(strict))
-	for _, p := range ps {
-		@<Say whether |p| can be made incomparable@>
-	}
+	for _, p := range ps @<Say whether |p| can be made incomparable@>
 	fmt.Printf("    %d of the %d support an incomparable dissection\n",
 		live, len(ps))
 }
@@ -445,24 +443,26 @@ for _, t := range []int{7, 8} {
 @ A pattern is dead unless some labeling and some interleaving of that labeling
 have a solution.
 @<Say whether |p| can be made incomparable@>=
-n, cases := 0, 0
-for _, perm := range p.labelings() {
-	if ok, _ := p.looseLP(perm, false); !ok {
-		continue
-	}
-	for sgn := 0; sgn < 1<<uint(t); sgn++ {
-		if ok, _ := p.chain(perm, sgn, false).lpOpt(); ok {
-			cases++
+{
+	n, cases := 0, 0
+	for _, perm := range p.labelings() {
+		if ok, _ := p.looseLP(perm, false); !ok {
+			continue
+		}
+		for sgn := 0; sgn < 1<<uint(t); sgn++ {
+			if ok, _ := p.chain(perm, sgn, false).lpOpt(); ok {
+				cases++
+			}
+		}
+		if cases > 0 {
+			n++
 		}
 	}
-	if cases > 0 {
-		n++
+	if n > 0 {
+		live++
+		fmt.Printf("    %s motley=%-5v %d labelings, one of them feasible"+
+			" in %d cases\n", p, p.strict(), len(p.labelings()), cases)
 	}
-}
-if n > 0 {
-	live++
-	fmt.Printf("    %s motley=%-5v %d labelings, one of them feasible"+
-		" in %d cases\n", p, p.strict(), len(p.labelings()), cases)
 }
 
 @* Labelings.
@@ -489,9 +489,7 @@ func (p pattern) labelings() [][]int {
 			out = append(out, append([]int(nil), perm...))
 			return
 		}
-		for i := 0; i < t; i++ {
-			@<Give label |k+1| to piece |i|, if that is allowed@>
-		}
+		for i := 0; i < t; i++ @<Give label |k+1| to piece |i|, if that is allowed@>
 	}
 	rec(0)
 	return out
@@ -501,27 +499,29 @@ func (p pattern) labelings() [][]int {
 piece still unlabeled---no wider because the widths increase with the label, no
 taller because the heights fall.
 @<Give label |k+1| to piece |i|, if that is allowed@>=
-if used[i] {
-	continue
-}
-ok := true
-for j := 0; j < t && ok; j++ {
-	if used[j] || j == i {
+{
+	if used[i] {
 		continue
 	}
-	if inside(p.rs[j].c0, p.rs[j].c1, p.rs[i].c0, p.rs[i].c1) {
-		ok = false // piece |j| can never be the wider one
+	ok := true
+	for j := 0; j < t && ok; j++ {
+		if used[j] || j == i {
+			continue
+		}
+		if inside(p.rs[j].c0, p.rs[j].c1, p.rs[i].c0, p.rs[i].c1) {
+			ok = false // piece |j| can never be the wider one
+		}
+		if inside(p.rs[i].r0, p.rs[i].r1, p.rs[j].r0, p.rs[j].r1) {
+			ok = false // piece |i| can never be the taller one
+		}
 	}
-	if inside(p.rs[i].r0, p.rs[i].r1, p.rs[j].r0, p.rs[j].r1) {
-		ok = false // piece |i| can never be the taller one
+	if !ok {
+		continue
 	}
+	used[i], perm[k] = true, i
+	rec(k + 1)
+	used[i] = false
 }
-if !ok {
-	continue
-}
-used[i], perm[k] = true, i
-rec(k + 1)
-used[i] = false
 
 @ @<Functions@>=
 func inside(a0, a1, b0, b1 int) bool {
@@ -554,34 +554,34 @@ func (p pattern) chain(perm []int, sgn int, square bool) problem {
 	}
 	pr := problem{atoms: p.n + p.m, cols: p.n, square: square}
 	wi, hi := 0, t-1
-	for k := 0; k < 2*t; k++ {
-		@<Append the $k$th dimension to the chain@>
-	}
+	for k := 0; k < 2*t; k++ @<Append the $k$th dimension to the chain@>
 	return pr
 }
 
 @ The widths are taken in increasing order of label and the heights in
 decreasing order, which is what the labeling means.
 @<Append the $k$th dimension to the chain@>=
-var mask uint32
-if role[k] {
-	r := p.rs[perm[wi]]
-	for c := r.c0; c < r.c1; c++ {
-		mask |= 1 << uint(c)
+{
+	var mask uint32
+	if role[k] {
+		r := p.rs[perm[wi]]
+		for c := r.c0; c < r.c1; c++ {
+			mask |= 1 << uint(c)
+		}
+		wi++
+	} else {
+		r := p.rs[perm[hi]]
+		for c := r.r0; c < r.r1; c++ {
+			mask |= 1 << uint(p.n+c)
+		}
+		hi--
 	}
-	wi++
-} else {
-	r := p.rs[perm[hi]]
-	for c := r.r0; c < r.r1; c++ {
-		mask |= 1 << uint(p.n+c)
+	g := 1
+	if k == t {
+		g = 0
 	}
-	hi--
+	pr.form, pr.gap = append(pr.form, mask), append(pr.gap, g)
 }
-g := 1
-if k == t {
-	g = 0
-}
-pr.form, pr.gap = append(pr.form, mask), append(pr.gap, g)
 
 @ Writing a case out the way the answer writes it makes the two easy to compare.
 The $k$th and the $(2t+1-k)$th dimensions are of opposite kinds, which is what
@@ -857,9 +857,7 @@ func solveLP(rows []lrow, c []int) (bool, *big.Rat, []*big.Rat) {
 			T.t[i][j] = new(big.Rat)
 		}
 	}
-	for i, r := range rows {
-		@<Enter row |i| of the tableau@>
-	}
+	for i, r := range rows @<Enter row |i| of the tableau@>
 	@<Phase I: drive the artificial variables to zero@>
 	@<Phase II: minimise the objective@>
 	@<Read off the solution@>
@@ -870,27 +868,29 @@ so that every right-hand side is nonnegative and the starting basis is legal.
 An inequality that then reads $\le$ needs only a slack variable; the others
 need a surplus and an artificial.
 @<Enter row |i| of the tableau@>=
-sign, sense := 1, r.sense
-if r.b < 0 {
-	sign, sense = -1, le+ge-r.sense
-	if r.sense == eq {
-		sense = eq
+{
+	sign, sense := 1, r.sense
+	if r.b < 0 {
+		sign, sense = -1, le+ge-r.sense
+		if r.sense == eq {
+			sense = eq
+		}
 	}
-}
-for j := 0; j < n; j++ {
-	T.t[i][j] = rat(int64(sign * r.a[j]))
-}
-T.t[i][T.N] = rat(int64(sign * r.b))
-switch sense {
-case ge:
-	T.t[i][n+i], T.t[i][n+m+i] = rat(-1), rat(1)
-	T.basis[i], T.art[n+m+i] = n+m+i, true
-case le:
-	T.t[i][n+i] = rat(1)
-	T.basis[i] = n + i
-case eq:
-	T.t[i][n+m+i] = rat(1)
-	T.basis[i], T.art[n+m+i] = n+m+i, true
+	for j := 0; j < n; j++ {
+		T.t[i][j] = rat(int64(sign * r.a[j]))
+	}
+	T.t[i][T.N] = rat(int64(sign * r.b))
+	switch sense {
+	case ge:
+		T.t[i][n+i], T.t[i][n+m+i] = rat(-1), rat(1)
+		T.basis[i], T.art[n+m+i] = n+m+i, true
+	case le:
+		T.t[i][n+i] = rat(1)
+		T.basis[i] = n + i
+	case eq:
+		T.t[i][n+m+i] = rat(1)
+		T.basis[i], T.art[n+m+i] = n+m+i, true
+	}
 }
 
 @ @<Phase I: drive the artificial variables to zero@>=
@@ -1054,9 +1054,7 @@ func fromGrid(g []string) (pattern, []int) {
 	p := pattern{m: len(g), n: len(g[0])}
 	seen, order := map[byte]int{}, []byte{}
 	for i := 0; i < p.m; i++ {
-		for j := 0; j < p.n; j++ {
-			@<Start a new piece at |(i,j)| unless one is there already@>
-		}
+		for j := 0; j < p.n; j++ @<Start a new piece at |(i,j)| unless one is there already@>
 	}
 	@<Check that the pieces tile the grid@>
 	perm := make([]int, len(p.rs))
@@ -1067,20 +1065,22 @@ func fromGrid(g []string) (pattern, []int) {
 }
 
 @ @<Start a new piece at |(i,j)| unless one is there already@>=
-c := g[i][j]
-if _, ok := seen[c]; ok {
-	continue
+{
+	c := g[i][j]
+	if _, ok := seen[c]; ok {
+		continue
+	}
+	r := rect{i, i + 1, j, j + 1}
+	for r.r1 < p.m && g[r.r1][j] == c {
+		r.r1++
+	}
+	for r.c1 < p.n && g[i][r.c1] == c {
+		r.c1++
+	}
+	seen[c] = len(p.rs)
+	p.rs = append(p.rs, r)
+	order = append(order, c)
 }
-r := rect{i, i + 1, j, j + 1}
-for r.r1 < p.m && g[r.r1][j] == c {
-	r.r1++
-}
-for r.c1 < p.n && g[i][r.c1] == c {
-	r.c1++
-}
-seen[c] = len(p.rs)
-p.rs = append(p.rs, r)
-order = append(order, c)
 
 @ @<Check that the pieces tile the grid@>=
 for i := 0; i < p.m; i++ {
@@ -1135,9 +1135,7 @@ for sgn := 0; sgn < 128; sgn++ {
 	if n < best {
 		best, bestCase, bestV = n, sgn, v
 	}
-	if sgn == 0 {
-		@<Report the case where all the heights come first@>
-	}
+	if sgn == 0 @<Report the case where all the heights come first@>
 }
 sort.Ints(results)
 @<Report the extremes of the 128 cases@>
@@ -1145,9 +1143,11 @@ sort.Ints(results)
 @ Answer 375(a) works this case out by hand, and prints both the value and the
 dimensions that achieve it.
 @<Report the case where all the heights come first@>=
-w, h := p.wh(perm, v)
-fmt.Printf("    all the h's first: semiperimeter %d, with w = %v, h = %v\n",
-	n, w, h)
+{
+	w, h := p.wh(perm, v)
+	fmt.Printf("    all the h's first: semiperimeter %d, with w = %v, h = %v\n",
+		n, w, h)
+}
 
 @ @<Report the extremes of the 128 cases@>=
 w, h := p.wh(perm, bestV)

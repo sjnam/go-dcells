@@ -178,23 +178,15 @@ func main() {
 	@<Process the command line@>
 	@<Input the item names@>
 	@<Input the options@>
-	if vbose&showBasics != 0 {
-		@<Report the successful completion of the input phase@>
-	}
-	if vbose&showTots != 0 {
-		@<Report the item totals@>
-	}
+	if vbose&showBasics != 0 @<Report the successful completion of the input phase@>
+	if vbose&showTots != 0 @<Report the item totals@>
 	imems, mems = mems, 0
 	@<Reduce the problem@>
 finish:
 	@<Output the reduced problem@>
-	if vbose&showTots != 0 {
-		@<Report the item totals@>
-	}
+	if vbose&showTots != 0 @<Report the item totals@>
 allDone:
-	if vbose&showBasics != 0 {
-		@<Report the number of reductions@>
-	}
+	if vbose&showBasics != 0 @<Report the number of reductions@>
 	out.Flush()
 }
 
@@ -720,11 +712,7 @@ for getline() {
 	}
 	i = lastNode // remember the spacer at the left of this option
 	@<Create nodes for the items of this line@>
-	if pp == 0 {
-		@<Reject an option that has no primary items@>
-	} else {
-		@<Finish this option and create the next spacer@>
-	}
+	if pp == 0 @<Reject an option that has no primary items@>@/ else @<Finish this option and create the next spacer@>
 }
 
 @ @<Create nodes for the items of this line@>=
@@ -827,12 +815,14 @@ nd[r].down, nd[k].up = lastNode, lastNode
 nd[lastNode].up, nd[lastNode].down = r, k
 
 @ @<Reject an option that has no primary items@>=
-if vbose&showWarnings != 0 {
-	fmt.Fprintf(os.Stderr, "Option ignored (no primary items): %s", string(buf[:buflen]))
-}
-for lastNode > i {
-	@<Remove |lastNode| from its item@>
-	lastNode--
+{
+	if vbose&showWarnings != 0 {
+		fmt.Fprintf(os.Stderr, "Option ignored (no primary items): %s", string(buf[:buflen]))
+	}
+	for lastNode > i {
+		@<Remove |lastNode| from its item@>
+		lastNode--
+	}
 }
 
 @ @<Remove |lastNode| from its item@>=
@@ -847,21 +837,25 @@ mems += 2
 nd[q].down, nd[r].up = r, q
 
 @ @<Finish this option and create the next spacer@>=
-mems++
-nd[i].down = lastNode
-lastNode++ // create the next spacer
-if lastNode == maxNodes {
-	panik("Too many nodes", p)
+{
+	mems++
+	nd[i].down = lastNode
+	lastNode++ // create the next spacer
+	if lastNode == maxNodes {
+		panik("Too many nodes", p)
+	}
+	options++
+	mems++
+	nd[lastNode].up = i + 1
+	mems++
+	nd[lastNode].itm = -int(options)
 }
-options++
-mems++
-nd[lastNode].up = i + 1
-mems++
-nd[lastNode].itm = -int(options)
 
 @ @<Report the successful completion of the input phase@>=
-fmt.Fprintf(os.Stderr, "(%d options, %d+%d items, %d entries successfully read)\n",
-	options, second-1, lastItm-second, lastNode-lastItm)
+{
+	fmt.Fprintf(os.Stderr, "(%d options, %d+%d items, %d entries successfully read)\n",
+		options, second-1, lastItm-second, lastNode-lastItm)
+}
 
 @ The item lengths after input should agree with the item lengths after this
 program has finished---unless, of course, we've successfully simplified the
@@ -869,14 +863,16 @@ input! We print them (on request), in order to provide some reassurance that the
 algorithm isn't badly screwed up.
 
 @<Report the item totals@>=
-fmt.Fprint(os.Stderr, "Item totals:")
-for k = 1; k < lastItm; k++ {
-	if k == second {
-		fmt.Fprint(os.Stderr, " |")
+{
+	fmt.Fprint(os.Stderr, "Item totals:")
+	for k = 1; k < lastItm; k++ {
+		if k == second {
+			fmt.Fprint(os.Stderr, " |")
+		}
+		fmt.Fprintf(os.Stderr, " %d", nd[k].itm) // in a header, |itm| is the list length
 	}
-	fmt.Fprintf(os.Stderr, " %d", nd[k].itm) // in a header, |itm| is the list length
+	fmt.Fprintln(os.Stderr)
 }
-fmt.Fprintln(os.Stderr)
 
 @* The dancing.
 Suppose $p$ is a primary item, and $c$ is an arbitrary item such that every
@@ -1003,9 +999,7 @@ for rnd = 1; rnd < rounds; rnd++ {
 	change = 0
 	for c = 1; c < lastItm; c++ {
 		mems++
-		if nd[c].itm != 0 {
-			@<Try to reduce options in item |c|'s list@>
-		}
+		if nd[c].itm != 0 @<Try to reduce options in item |c|'s list@>
 	}
 	if change == 0 {
 		break
@@ -1030,19 +1024,17 @@ last in every option.
 
 @<Try to reduce options in item |c|'s list@>=
 {
-	if sanityChecking {
-		sanity()
-	}
-	@<Report the progress if enough mems have gone by@>
-	if mems >= timeout {
-		goto finish
-	}
-	stack = 0
-	@<Hide item |c|@>
-	if stack != 0 {
-		@<Remove item |c|, and maybe some options@>
-	} else {
-		@<Find the unnecessary options, stack them, and delete them@>
+	{
+		if sanityChecking {
+			sanity()
+		}
+		@<Report the progress if enough mems have gone by@>
+		if mems >= timeout {
+			goto finish
+		}
+		stack = 0
+		@<Hide item |c|@>
+		if stack != 0 @<Remove item |c|, and maybe some options@>@/ else @<Find the unnecessary options, stack them, and delete them@>
 	}
 }
 
@@ -1055,23 +1047,25 @@ if delta != 0 && mems >= thresh {
 }
 
 @ @<Find the unnecessary options, stack them, and delete them@>=
-mems++
-for r = nd[c].down; r >= lastItm; mems, r = mems+1, nd[r].down {
-	@<Set |q| to the node before |r|, bypassing null spacers@>
+{
 	mems++
-	if nd[q].itm <= 0 {
+	for r = nd[c].down; r >= lastItm; mems, r = mems+1, nd[r].down {
+		@<Set |q| to the node before |r|, bypassing null spacers@>
 		mems++
-		if nd[r].color == 0 {
-			// |r| is the first (surviving, uncolored) node in its option
-			@<Stack option |r| for deletion if it leaves some primary item uncoverable@>
+		if nd[q].itm <= 0 {
+			mems++
+			if nd[r].color == 0 {
+				// |r| is the first (surviving, uncolored) node in its option
+				@<Stack option |r| for deletion if it leaves some primary item uncoverable@>
+			}
 		}
 	}
-}
-unhide(c)
-for r = stack; r != 0; r = rr {
-	mems += 2
-	rr, nd[r].itm = nd[r].itm, c
-	@<Actually delete option |r|@>
+	unhide(c)
+	for r = stack; r != 0; r = rr {
+		mems += 2
+		rr, nd[r].itm = nd[r].itm, c
+		@<Actually delete option |r|@>
+	}
 }
 
 @ @<Set |q| to the node before |r|, bypassing null spacers@>=
@@ -1083,23 +1077,25 @@ for q = r - 1; ; q-- {
 }
 
 @ @<Remove item |c|, and maybe some options@>=
-unhide(c)
-if vbose&showDetails != 0 {
-	fmt.Fprintf(os.Stderr, "Deleting item %s, forced by %s\n",
-		itmname(c), itmname(stack))
-}
-mems++
-for r = nd[c].down; r >= lastItm; r = rrr {
+{
+	unhide(c)
+	if vbose&showDetails != 0 {
+		fmt.Fprintf(os.Stderr, "Deleting item %s, forced by %s\n",
+			itmname(c), itmname(stack))
+	}
 	mems++
-	rrr = nd[r].down
-	@<Delete or shorten option |r|@>
+	for r = nd[c].down; r >= lastItm; r = rrr {
+		mems++
+		rrr = nd[r].down
+		@<Delete or shorten option |r|@>
+	}
+	mems++
+	nd[c].up, nd[c].down = c, c
+	mems++
+	nd[c].itm = 0 // now item |c| is gone
+	itmsOut++
+	change = 1
 }
-mems++
-nd[c].up, nd[c].down = c, c
-mems++
-nd[c].itm = 0 // now item |c| is gone
-itmsOut++
-change = 1
 
 @ We're in the driver's seat here: If option |r| includes |stack|, we keep it,
 but remove item |c|. Otherwise we delete it.
@@ -1118,51 +1114,51 @@ for q = r + 1; q != r; {
 	}
 	q++
 }
-if q != r {
-	@<Shorten and retain option |r|@>
-} else {
-	@<Delete option |r|@>
-}
+if q != r @<Shorten and retain option |r|@>@/ else @<Delete option |r|@>
 
 @ @<Shorten and retain option |r|@>=
-if vbose&showDetails != 0 {
-	fmt.Fprint(os.Stderr, " shortening")
-	t = dpoption(r, os.Stderr)
-	fmt.Fprintf(os.Stderr, " (option %d)\n", t)
+{
+	if vbose&showDetails != 0 {
+		fmt.Fprint(os.Stderr, " shortening")
+		t = dpoption(r, os.Stderr)
+		fmt.Fprintf(os.Stderr, " (option %d)\n", t)
+	}
+	mems++
+	nd[r].up, nd[r].down = r+1, r-1 // make node |r| into a spacer
+	mems++
+	nd[r].itm = 0
 }
-mems++
-nd[r].up, nd[r].down = r+1, r-1 // make node |r| into a spacer
-mems++
-nd[r].itm = 0
 
 @ @<Delete option |r|@>=
-if vbose&showDetails != 0 {
-	fmt.Fprint(os.Stderr, " deleting")
-	t = dpoption(r, os.Stderr)
-	fmt.Fprintf(os.Stderr, " (option %d)\n", t)
-}
-optionsOut++
-mems++
-for q = r + 1; q != r; {
+{
+	if vbose&showDetails != 0 {
+		fmt.Fprint(os.Stderr, " deleting")
+		t = dpoption(r, os.Stderr)
+		fmt.Fprintf(os.Stderr, " (option %d)\n", t)
+	}
+	optionsOut++
 	mems++
-	cc = nd[q].itm
-	if cc <= 0 {
+	for q = r + 1; q != r; {
 		mems++
-		q = nd[q].up
-		continue
+		cc = nd[q].itm
+		if cc <= 0 {
+			mems++
+			q = nd[q].up
+			continue
+		}
+		mems++
+		t = nd[cc].itm - 1 // in a header, |itm| is the list length
+		if t == 0 {
+			@<Take note that |cc| has no options@>
+		}
+		mems++
+		nd[cc].itm = t
+		mems++
+		uu, dd = nd[q].up, nd[q].down
+		mems += 2
+		nd[uu].down, nd[dd].up = dd, uu
+		q++
 	}
-	mems++
-	t = nd[cc].itm - 1 // in a header, |itm| is the list length
-	if t == 0 {
-		@<Take note that |cc| has no options@>
-	}
-	mems++
-	nd[cc].itm = t
-	mems++
-	uu, dd = nd[q].up, nd[q].down
-	mems += 2
-	nd[uu].down, nd[dd].up = dd, uu
-	q++
 }
 
 @ At this point we've hidden item |c| and option |r|. Now we'll hide also the
@@ -1185,9 +1181,7 @@ clashes with option~|r|. Option |rr| clashes with~|r| if and only if either
 	blocked := false
 	@<Hide every option that clashes with option |r|@>
 	@<Unhide whatever we have hidden@>
-	if pp != 0 {
-		@<Mark the unnecessary option |r|@>
-	}
+	if pp != 0 @<Mark the unnecessary option |r|@>
 }
 
 @ @<Stamp the items of option |r| with |r|@>=
@@ -1349,15 +1343,17 @@ are linked together via their |itm| fields, which will no longer be needed for
 their former purpose.
 
 @<Mark the unnecessary option |r|@>=
-if vbose&showDetails != 0 {
-	fmt.Fprintf(os.Stderr, " %s blocked by", itmname(pp))
-	t = dpoption(r, os.Stderr)
-	fmt.Fprintf(os.Stderr, " (option %d)\n", t)
+{
+	if vbose&showDetails != 0 {
+		fmt.Fprintf(os.Stderr, " %s blocked by", itmname(pp))
+		t = dpoption(r, os.Stderr)
+		fmt.Fprintf(os.Stderr, " (option %d)\n", t)
+	}
+	optionsOut++
+	change = 1
+	mems++
+	nd[r].itm, stack = stack, r
 }
-optionsOut++
-change = 1
-mems++
-nd[r].itm, stack = stack, r
 
 @ @<Actually delete option |r|@>=
 for p = r + 1; ; {
@@ -1389,21 +1385,21 @@ if cc >= second {
 	if vbose&showDetails != 0 {
 		fmt.Fprintf(os.Stderr, " %s is in no options\n", itmname(cc))
 	}
-} else {
-	@<Terminate with unfeasible item |cc|@>
-}
+} else @<Terminate with unfeasible item |cc|@>
 
 @ We might find a primary item that appears in no options. In such a case {\it
 all\/} of the options can be deleted, and all of the other items!
 
 @<Terminate with unfeasible item |cc|@>=
-if vbose&showDetails != 0 {
-	fmt.Fprintf(os.Stderr, "Primary item %s is in no options!\n", itmname(cc))
+{
+	if vbose&showDetails != 0 {
+		fmt.Fprintf(os.Stderr, "Primary item %s is in no options!\n", itmname(cc))
+	}
+	optionsOut = int(options)
+	itmsOut = lastItm - 1
+	fmt.Fprintf(out, "%s\n", itmname(cc)) // this is the only line of output
+	goto allDone
 }
-optionsOut = int(options)
-itmsOut = lastItm - 1
-fmt.Fprintf(out, "%s\n", itmname(cc)) // this is the only line of output
-goto allDone
 
 @* The output phase.
 Okay, we're done!
@@ -1452,9 +1448,11 @@ for c = 1; c < lastItm; c++ {
 }
 
 @ @<Report the number of reductions@>=
-fmt.Fprintf(os.Stderr, "Removed %d options and %d items, after %d+%d mems,",
-	optionsOut, itmsOut, imems, mems)
-fmt.Fprintf(os.Stderr, " %d rounds.\n", rnd)
+{
+	fmt.Fprintf(os.Stderr, "Removed %d options and %d items, after %d+%d mems,",
+		optionsOut, itmsOut, imems, mems)
+	fmt.Fprintf(os.Stderr, " %d rounds.\n", rnd)
+}
 
 @* Trying it out.
 Here is how to run the program:

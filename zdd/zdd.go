@@ -583,9 +583,8 @@ func (s *Solver) readOptions(br *bufio.Reader) {
 func (s *Solver) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-
-//line zdd.gw:818
+	for p := skipSpace(buf, 0); buf[p] != 0; /*line zdd.gw:816*/ {
+//line zdd.gw:817
 		name, next := token(buf, p, true)
 		if name == "" {
 			failf("empty item name")
@@ -609,10 +608,9 @@ func (s *Solver) readOption(buf []byte) {
 			s.nd[s.lastNode].clr = 0
 		}
 		p = skipSpace(buf, next)
+	} /*line zdd.gw:802*/
 
 //line zdd.gw:804
-	}
-
 	if !hasPrimary {
 
 //line zdd.gw:843
@@ -623,7 +621,7 @@ func (s *Solver) readOption(buf []byte) {
 			s.lastNode--
 		}
 
-//line zdd.gw:808
+//line zdd.gw:806
 		return
 	}
 	s.nd[spacer].loc = int32(s.lastNode - spacer)

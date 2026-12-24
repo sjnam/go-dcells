@@ -73,9 +73,7 @@ case "census":
 	@<Report the census of the cube@>
 case "facade":
 	for _, s := range shapes() {
-		if *shape == "all" || *shape == s.name {
-			@<Work out one fa\c cade@>
-		}
+		if *shape == "all" || *shape == s.name @<Work out one fa\c cade@>
 	}
 default:
 	panic("unknown mode " + *mode)
@@ -538,9 +536,7 @@ func places(k int, region map[pt]bool) [][]pt {
 	var out [][]pt
 	for _, sh := range shapesOf(k) {
 		for _, b := range base {
-			for _, a := range sh {
-				@<Put cubie |a| of |sh| into cell |b|, if the rest fits@>
-			}
+			for _, a := range sh @<Put cubie |a| of |sh| into cell |b|, if the rest fits@>
 		}
 	}
 	return out
@@ -550,23 +546,25 @@ func places(k int, region map[pt]bool) [][]pt {
 region, which is to say once for each of its cubies; the key throws away the
 repeats.
 @<Put cubie |a| of |sh| into cell |b|, if the rest fits@>=
-put := make([]pt, len(sh))
-ok := true
-for i, c := range sh {
-	put[i] = pt{b.x + c.x - a.x, b.y + c.y - a.y, b.z + c.z - a.z}
-	if !region[put[i]] {
-		ok = false
-		break
+{
+	put := make([]pt, len(sh))
+	ok := true
+	for i, c := range sh {
+		put[i] = pt{b.x + c.x - a.x, b.y + c.y - a.y, b.z + c.z - a.z}
+		if !region[put[i]] {
+			ok = false
+			break
+		}
 	}
-}
-if !ok {
-	continue
-}
-sort.Slice(put, func(i, j int) bool { return less(put[i], put[j]) })
-key := normal(put) + fmt.Sprint(put[0])
-if !seen[key] {
-	seen[key] = true
-	out = append(out, put)
+	if !ok {
+		continue
+	}
+	sort.Slice(put, func(i, j int) bool { return less(put[i], put[j]) })
+	key := normal(put) + fmt.Sprint(put[0])
+	if !seen[key] {
+		seen[key] = true
+		out = append(out, put)
+	}
 }
 
 @ Here is the check that the seven shapes are the right seven. Section 7.2.2.1
@@ -754,51 +752,53 @@ func shapes() []struct {
 
 @ One fa\c cade from beginning to end.
 @<Work out one fa\c cade@>=
-solid := map[pt]bool{}
-for _, f := range s.foot {
-	for z := 1; z <= 3; z++ {
-		solid[pt{f[0], f[1], z}] = true
+{
+	solid := map[pt]bool{}
+	for _, f := range s.foot {
+		for z := 1; z <= 3; z++ {
+			solid[pt{f[0], f[1], z}] = true
+		}
 	}
+	@<Decide which cubies are visible@>
+	@<Collect the cubies that may hide behind@>
+	@<Report what the geometry gives@>
+	@<Solve, filter, and report@>
 }
-@<Decide which cubies are visible@>
-@<Collect the cubies that may hide behind@>
-@<Report what the geometry gives@>
-@<Solve, filter, and report@>
 
 @ @<Report what the geometry gives@>=
 fmt.Printf("\n%s: %d cubies, %d visible, %d may hide\n",
 	s.name, len(solid), len(seen), len(pool))
-if *verbose {
-	@<List the cubies@>
-}
+if *verbose @<List the cubies@>
 
 @ @<List the cubies@>=
-var hid []pt
-for p := range solid {
-	if !seen[p] {
-		hid = append(hid, p)
+{
+	var hid []pt
+	for p := range solid {
+		if !seen[p] {
+			hid = append(hid, p)
+		}
 	}
-}
-sort.Slice(hid, func(i, j int) bool { return less(hid[i], hid[j]) })
-fmt.Printf("  invisible cubies of the solid:")
-for _, p := range hid {
-	fmt.Printf(" %d%d%d", p.x, p.y, p.z)
-}
-fmt.Println()
-shell := map[int][]pt{}
-for _, q := range pool {
-	d := distance(seen, q)
-	shell[d] = append(shell[d], q)
-}
-for d := 1; d <= 27; d++ {
-	if len(shell[d]) == 0 {
-		continue
-	}
-	fmt.Printf("  distance %d (%2d):", d, len(shell[d]))
-	for _, q := range shell[d] {
-		fmt.Printf(" %d%d%d", q.x, q.y, q.z)
+	sort.Slice(hid, func(i, j int) bool { return less(hid[i], hid[j]) })
+	fmt.Printf("  invisible cubies of the solid:")
+	for _, p := range hid {
+		fmt.Printf(" %d%d%d", p.x, p.y, p.z)
 	}
 	fmt.Println()
+	shell := map[int][]pt{}
+	for _, q := range pool {
+		d := distance(seen, q)
+		shell[d] = append(shell[d], q)
+	}
+	for d := 1; d <= 27; d++ {
+		if len(shell[d]) == 0 {
+			continue
+		}
+		fmt.Printf("  distance %d (%2d):", d, len(shell[d]))
+		for _, q := range shell[d] {
+			fmt.Printf(" %d%d%d", q.x, q.y, q.z)
+		}
+		fmt.Println()
+	}
 }
 
 @ @<Solve, filter, and report@>=

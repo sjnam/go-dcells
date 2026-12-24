@@ -76,9 +76,7 @@ import (
 func main() {
 	@<Read the command line@>
 	@<Take a census of the pieces@>
-	if *mode == "census" {
-		@<Report the census and stop@>
-	}
+	if *mode == "census" @<Report the census and stop@>
 	@<Write the factored problem@>
 	@<Search for a tiling@>
 }
@@ -254,12 +252,14 @@ default:
 }
 
 @ @<Report the census and stop@>=
-fmt.Printf("set %s: %d on/off pattern classes, %d pieces in all\n",
-	*set, len(mult), total)
-for s := 0; s <= 3; s++ {
-	fmt.Printf("   %d subpath(s): %2d pieces\n", s, bySize[s])
+{
+	fmt.Printf("set %s: %d on/off pattern classes, %d pieces in all\n",
+		*set, len(mult), total)
+	for s := 0; s <= 3; s++ {
+		fmt.Printf("   %d subpath(s): %2d pieces\n", s, bySize[s])
+	}
+	return
 }
-return
 
 @* The board.
 An attachment point of the array is the midpoint of a unit edge between two
@@ -369,9 +369,7 @@ each of them in turn asks whether the deficiency has a culprit, and finds that
 it does not.
 @<Name the pattern items, with their multiplicities@>=
 ncross := map[int]int{}
-if *cross >= 0 {
-	@<Count how many pieces of each class cross@>
-}
+if *cross >= 0 @<Count how many pieces of each class cross@>
 for _, m := range masks {
 	if *cross < 0 {
 		fmt.Fprintf(&sb, "%d|%s ", mult[m], label[m])
@@ -402,24 +400,26 @@ if *ver >= 0 {
 }
 
 @ @<Count how many pieces of each class cross@>=
-done := map[int]bool{}
-for mask := 0; mask < 64; mask++ {
-	var on []int
-	for b := 0; b < 6; b++ {
-		if mask&(1<<b) != 0 {
-			on = append(on, b)
+{
+	done := map[int]bool{}
+	for mask := 0; mask < 64; mask++ {
+		var on []int
+		for b := 0; b < 6; b++ {
+			if mask&(1<<b) != 0 {
+				on = append(on, b)
+			}
 		}
-	}
-	for _, m := range matchings(on) {
-		if noncrossing(m) {
-			continue
+		for _, m := range matchings(on) {
+			if noncrossing(m) {
+				continue
+			}
+			k := mkey(m)
+			if done[k] {
+				continue
+			}
+			done[k] = true
+			ncross[canon(mask)]++
 		}
-		k := mkey(m)
-		if done[k] {
-			continue
-		}
-		done[k] = true
-		ncross[canon(mask)]++
 	}
 }
 
@@ -708,36 +708,36 @@ id := func(s string) int {
 }
 ds := make([]dom, 0, len(sol))
 narc := 0
-for _, opt := range sol {
-	@<Turn one option into a domino@>
-}
+for _, opt := range sol @<Turn one option into a domino@>
 nnode := len(node)
 
 @ @<Turn one option into a domino@>=
-var i, j, i2, j2 int
-fmt.Sscanf(opt[1], "c%d.%d", &i, &j)
-fmt.Sscanf(opt[2], "c%d.%d", &i2, &j2)
-horiz := i == i2
-col := map[string]int{}
-for _, t := range opt[3:] {
-	k := strings.LastIndexByte(t, ':')
-	if k < 0 {
-		continue // the item X of the crossing budget carries no colour
+{
+	var i, j, i2, j2 int
+	fmt.Sscanf(opt[1], "c%d.%d", &i, &j)
+	fmt.Sscanf(opt[2], "c%d.%d", &i2, &j2)
+	horiz := i == i2
+	col := map[string]int{}
+	for _, t := range opt[3:] {
+		k := strings.LastIndexByte(t, ':')
+		if k < 0 {
+			continue // the item X of the crossing budget carries no colour
+		}
+		c := 0
+		if t[k+1] == '1' {
+			c = 1
+		}
+		col[t[:k]] = c
 	}
-	c := 0
-	if t[k+1] == '1' {
-		c = 1
+	d := dom{pt: points(i, j, horiz), i: i, j: j, horiz: horiz}
+	for b := 0; b < 6; b++ {
+		if d.pt[b].internal && col[d.pt[b].name] == 1 {
+			d.mask |= 1 << b
+		}
 	}
-	col[t[:k]] = c
+	@<List the pieces that could sit here@>
+	ds = append(ds, d)
 }
-d := dom{pt: points(i, j, horiz), i: i, j: j, horiz: horiz}
-for b := 0; b < 6; b++ {
-	if d.pt[b].internal && col[d.pt[b].name] == 1 {
-		d.mask |= 1 << b
-	}
-}
-@<List the pieces that could sit here@>
-ds = append(ds, d)
 
 @ @<List the pieces that could sit here@>=
 var on []int

@@ -278,9 +278,7 @@ $2c$ and its inside in position $2c+1$.
 @<Table of junction characters@>
 row := make([]rune, 2*N+1)
 for r := 0; r <= N; r++ {
-	for c := 0; c <= N; c++ {
-		@<Fill the junction and the place to its right@>
-	}
+	for c := 0; c <= N; c++ @<Fill the junction and the place to its right@>
 	@<Write the numbers over the row@>
 	fmt.Println(string(row))
 }
@@ -290,26 +288,28 @@ the vertical line of cell $(r-1,c)$ in the row above, and the line that goes
 down is the vertical line of this row. The lines that go left and right are the
 horizontal lines of the cell to the left and of this cell.
 @<Fill the junction and the place to its right@>=
-b := 0
-if r > 0 && vBorder(r-1, c) {
-	b |= 8
-}
-if r < N && vBorder(r, c) {
-	b |= 4
-}
-if c > 0 && hBorder(r, c-1) {
-	b |= 2
-}
-if c < N && hBorder(r, c) {
-	b |= 1
-}
-row[2*c] = junc[b]
+{
+	b := 0
+	if r > 0 && vBorder(r-1, c) {
+		b |= 8
+	}
+	if r < N && vBorder(r, c) {
+		b |= 4
+	}
+	if c > 0 && hBorder(r, c-1) {
+		b |= 2
+	}
+	if c < N && hBorder(r, c) {
+		b |= 1
+	}
+	row[2*c] = junc[b]
 
-if c < N {
-	if hBorder(r, c) {
-		row[2*c+1] = '─'
-	} else {
-		row[2*c+1] = ' '
+	if c < N {
+		if hBorder(r, c) {
+			row[2*c+1] = '─'
+		} else {
+			row[2*c+1] = ' '
+		}
 	}
 }
 

@@ -57,30 +57,18 @@ flag.Parse()
 all := *mode == "all"
 
 @ @<Do what the mode asks@>=
-if *mode == "aztec" || all {
-	@<Count the tilings of an Aztec diamond@>
-}
-if *mode == "nodes" || all {
-	@<Measure the diagram of $S_n$@>
-}
-if *mode == "order" || all {
-	@<Number the cells the other way@>
-}
-if *mode == "mrv" || all {
-	@<Weigh the two branching rules@>
-}
+if *mode == "aztec" || all @<Count the tilings of an Aztec diamond@>
+if *mode == "nodes" || all @<Measure the diagram of $S_n$@>
+if *mode == "order" || all @<Number the cells the other way@>
+if *mode == "mrv" || all @<Weigh the two branching rules@>
 if *mode == "hex" || all {
 	@<Measure the diagram of $T_n$@>
 }
 if *mode == "rows" || all {
 	@<Count the diamonds of each kind@>
 }
-if *mode == "paths" || all {
-	@<Trace Randall's paths@>
-}
-if *mode == "arctic" || all {
-	@<Look for the arctic circle@>
-}
+if *mode == "paths" || all @<Trace Randall's paths@>
+if *mode == "arctic" || all @<Look for the arctic circle@>
 
 @* The shape $S_{mn}$.
 The exercise fixes the height at 16 and cuts triangles of side 7. Its answer
@@ -342,13 +330,15 @@ diamond of order $m$: its row $r$ holds $2\min(r+1,2m-r)$ cells, so the rows
 run $2,4,\ldots,2m,2m,\ldots,4,2$.
 
 @<Count the tilings of an Aztec diamond@>=
-fmt.Println("Aztec diamonds")
-for m := 1; m <= 10; m++ {
-	@<Check that row $r$ of $S_{m(2m)}$ has $2\min(r+1,2m-r)$ cells@>
-	r := solve(newBoard(m, 2*m, false).text, false)
-	fmt.Printf("  order %2d: %26s tilings, 2^%-3d %v, %8d nodes\n",
-		m, r.d.Count(), m*(m+1)/2, r.d.Count().Cmp(pow2(m*(m+1)/2)) == 0,
-		r.d.Nodes())
+{
+	fmt.Println("Aztec diamonds")
+	for m := 1; m <= 10; m++ {
+		@<Check that row $r$ of $S_{m(2m)}$ has $2\min(r+1,2m-r)$ cells@>
+		r := solve(newBoard(m, 2*m, false).text, false)
+		fmt.Printf("  order %2d: %26s tilings, 2^%-3d %v, %8d nodes\n",
+			m, r.d.Count(), m*(m+1)/2, r.d.Count().Cmp(pow2(m*(m+1)/2)) == 0,
+			r.d.Nodes())
+	}
 }
 
 @ @<Check that row $r$ of $S_{m(2m)}$ has $2\min(r+1,2m-r)$ cells@>=
@@ -379,14 +369,16 @@ counts are comparable, and \S25 shows the other side of the same coin: our
 number cannot depend on the branching rule at all.
 
 @<Measure the diagram of $S_n$@>=
-fmt.Println("The diagram of S_n, cells numbered columnwise")
-fmt.Println("  (the formula is claimed only for n >= 30)")
-for n := 15; n <= 32; n++ {
-	r := solve(newBoard(8, n, false).text, false)
-	want := 154440*n - 2655855
-	fmt.Printf("  n=%2d: %39s tilings, %7d nodes, 154440n-2655855: %s\n",
-		n, r.d.Count(), r.d.Nodes(), agrees(r.d.Nodes(), want))
-	@<Check the two counts the exercise asks for@>
+{
+	fmt.Println("The diagram of S_n, cells numbered columnwise")
+	fmt.Println("  (the formula is claimed only for n >= 30)")
+	for n := 15; n <= 32; n++ {
+		r := solve(newBoard(8, n, false).text, false)
+		want := 154440*n - 2655855
+		fmt.Printf("  n=%2d: %39s tilings, %7d nodes, 154440n-2655855: %s\n",
+			n, r.d.Count(), r.d.Nodes(), agrees(r.d.Nodes(), want))
+		@<Check the two counts the exercise asks for@>
+	}
 }
 
 @ ``There are $68719476736=(\sqrt2\,)^{72}$ solutions for $S_{16}$, via
@@ -411,19 +403,21 @@ It does: the diagram grows by a factor of about 1.967 for every column added,
 where columnwise numbering adds a constant 154440.
 
 @<Number the cells the other way@>=
-fmt.Println("The same problem, cells numbered rowwise")
-prev := 0
-for n := 16; n <= 22; n += 2 {
-	r := solve(newBoard(8, n, false).text, false)
-	q := solve(newBoard(8, n, true).text, false)
-	growth := "  --"
-	if prev > 0 {
-		growth = fmt.Sprintf("%.3f",
-			math.Sqrt(float64(q.d.Nodes())/float64(prev)))
+{
+	fmt.Println("The same problem, cells numbered rowwise")
+	prev := 0
+	for n := 16; n <= 22; n += 2 {
+		r := solve(newBoard(8, n, false).text, false)
+		q := solve(newBoard(8, n, true).text, false)
+		growth := "  --"
+		if prev > 0 {
+			growth = fmt.Sprintf("%.3f",
+				math.Sqrt(float64(q.d.Nodes())/float64(prev)))
+		}
+		prev = q.d.Nodes()
+		fmt.Printf("  n=%2d: columnwise %7d nodes, rowwise %8d, per column %s\n",
+			n, r.d.Nodes(), q.d.Nodes(), growth)
 	}
-	prev = q.d.Nodes()
-	fmt.Printf("  n=%2d: columnwise %7d nodes, rowwise %8d, per column %s\n",
-		n, r.d.Nodes(), q.d.Nodes(), growth)
 }
 
 @* Fewest options, or least numbered.
@@ -436,17 +430,19 @@ The diagram itself never moves. It cannot: a reduced ordered ZDD is determined
 by the family and the variable order, and the branching rule is neither.
 
 @<Weigh the two branching rules@>=
-fmt.Println("Fewest options (MRV) against least numbered")
-for n := 15; n <= 22; n++ {
-	text := newBoard(8, n, false).text
-	a, b := solve(text, true), solve(text, false)
-	better := "least numbered"
-	if a.sv.Signatures() < b.sv.Signatures() {
-		better = "MRV"
+{
+	fmt.Println("Fewest options (MRV) against least numbered")
+	for n := 15; n <= 22; n++ {
+		text := newBoard(8, n, false).text
+		a, b := solve(text, true), solve(text, false)
+		better := "least numbered"
+		if a.sv.Signatures() < b.sv.Signatures() {
+			better = "MRV"
+		}
+		fmt.Printf("  n=%2d: %8d memos against %8d, %-14s; same diagram: %v\n",
+			n, a.sv.Signatures(), b.sv.Signatures(), better,
+			a.d.Nodes() == b.d.Nodes())
 	}
-	fmt.Printf("  n=%2d: %8d memos against %8d, %-14s; same diagram: %v\n",
-		n, a.sv.Signatures(), b.sv.Signatures(), better,
-		a.d.Nodes() == b.d.Nodes())
 }
 
 @* The hexagon's items.
@@ -711,20 +707,22 @@ region to the bottom. They do, and there are $m$ paths of each colour in an
 Aztec diamond of order $m$.
 
 @<Trace Randall's paths@>=
-fmt.Println("Randall's blue and red paths")
-for _, m := range []int{4, 6, 8} {
-	b := newBoard(m, 2*m, false)
-	d := solve(b.text, false).d
-	z, root := d.ZDD()
-	rnd := rand.New(rand.NewPCG(20260908, uint64(m)))
-	bad, blue, red := 0, 0, 0
-	for i := 0; i < 200; i++ {
-		elts, _ := z.Random(root, rnd)
-		@<Lay the segments of one tiling@>
-		@<Follow the segments and count the paths@>
+{
+	fmt.Println("Randall's blue and red paths")
+	for _, m := range []int{4, 6, 8} {
+		b := newBoard(m, 2*m, false)
+		d := solve(b.text, false).d
+		z, root := d.ZDD()
+		rnd := rand.New(rand.NewPCG(20260908, uint64(m)))
+		bad, blue, red := 0, 0, 0
+		for i := 0; i < 200; i++ {
+			elts, _ := z.Random(root, rnd)
+			@<Lay the segments of one tiling@>
+			@<Follow the segments and count the paths@>
+		}
+		fmt.Printf("  order %2d: 200 tilings, %d faulty; %d blue and %d red"+
+			" paths each time\n", m, bad, blue/200, red/200)
 	}
-	fmt.Printf("  order %2d: 200 tilings, %d faulty; %d blue and %d red"+
-		" paths each time\n", m, bad, blue/200, red/200)
 }
 
 @ A node is written as the pair (row, column) of the cell below it, so the node
@@ -739,20 +737,20 @@ for _, k := range elts {
 	o := b.opts[k]
 	p := b.cells[o.p]
 	segs := [][2][2]int{{{p[0], p[1]}, {p[0] + 2, p[1]}}}
-	if o.horiz {
-		@<Cross a blue segment and a red one over the domino@>
-	}
+	if o.horiz @<Cross a blue segment and a red one over the domino@>
 	@<Add the segments, watching for a clash@>
 }
 
 @ @<Cross a blue segment and a red one over the domino@>=
-black, white := p[1], p[1]+1
-if (p[0]+p[1])%2 != 0 {
-	black, white = white, black
-}
-segs = [][2][2]int{
-	{{p[0], black}, {p[0] + 1, white}},
-	{{p[0], white}, {p[0] + 1, black}},
+{
+	black, white := p[1], p[1]+1
+	if (p[0]+p[1])%2 != 0 {
+		black, white = white, black
+	}
+	segs = [][2][2]int{
+		{{p[0], black}, {p[0] + 1, white}},
+		{{p[0], white}, {p[0] + 1, black}},
+	}
 }
 
 @ @<Add the segments, watching for a clash@>=
@@ -812,12 +810,14 @@ then climbs to one---the circle of radius $m/\sqrt2=0.7071m$ falling right in
 the middle of the climb, and the climb getting steeper as $m$ grows.
 
 @<Look for the arctic circle@>=
-fmt.Println("The arctic circle: mean |2p-1| by radius, in tenths of m")
-for _, m := range []int{4, 6, 8, 10} {
-	b := newBoard(m, 2*m, false)
-	d := solve(b.text, false).d
-	@<Find the chance that each cell is covered lengthwise@>
-	@<Report how far from undecided the cells are, band by band@>
+{
+	fmt.Println("The arctic circle: mean |2p-1| by radius, in tenths of m")
+	for _, m := range []int{4, 6, 8, 10} {
+		b := newBoard(m, 2*m, false)
+		d := solve(b.text, false).d
+		@<Find the chance that each cell is covered lengthwise@>
+		@<Report how far from undecided the cells are, band by band@>
+	}
 }
 
 @ @<Find the chance that each cell is covered lengthwise@>=

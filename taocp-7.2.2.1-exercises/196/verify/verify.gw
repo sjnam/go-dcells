@@ -222,9 +222,7 @@ for k, o := range opts {
 The last line is the update that answer~(c) counts as its leading~1.
 @<Functions@>=
 func (d *dlx) cover(i int) {
-	for p := d.dlink[i]; p != i; p = d.dlink[p] {
-		@<Hide the other items of the option through |p|@>
-	}
+	for p := d.dlink[i]; p != i; p = d.dlink[p] @<Hide the other items of the option through |p|@>
 	l, r := d.llink[i], d.rlink[i]
 	d.rlink[l], d.llink[r] = r, l
 	d.updates++
@@ -233,17 +231,19 @@ func (d *dlx) cover(i int) {
 @ Hiding walks the option rightward from |p|, wrapping at the spacer, and takes
 each node out of its item's list. One update apiece.
 @<Hide the other items of the option through |p|@>=
-for q := p + 1; q != p; {
-	x := d.top[q]
-	if x <= 0 {
-		q = d.ulink[q]
-		continue
+{
+	for q := p + 1; q != p; {
+		x := d.top[q]
+		if x <= 0 {
+			q = d.ulink[q]
+			continue
+		}
+		u, w := d.ulink[q], d.dlink[q]
+		d.dlink[u], d.ulink[w] = w, u
+		d.size[x]--
+		d.updates++
+		q++
 	}
-	u, w := d.ulink[q], d.dlink[q]
-	d.dlink[u], d.ulink[w] = w, u
-	d.size[x]--
-	d.updates++
-	q++
 }
 
 @ Uncovering runs the film backwards and costs nothing, which is why the
@@ -252,22 +252,22 @@ exercise can speak of the updates of a whole search as a single number.
 func (d *dlx) uncover(i int) {
 	l, r := d.llink[i], d.rlink[i]
 	d.rlink[l], d.llink[r] = i, i
-	for p := d.ulink[i]; p != i; p = d.ulink[p] {
-		@<Unhide the other items of the option through |p|@>
-	}
+	for p := d.ulink[i]; p != i; p = d.ulink[p] @<Unhide the other items of the option through |p|@>
 }
 
 @ @<Unhide the other items of the option through |p|@>=
-for q := p - 1; q != p; {
-	x := d.top[q]
-	if x <= 0 {
-		q = d.dlink[q]
-		continue
+{
+	for q := p - 1; q != p; {
+		x := d.top[q]
+		if x <= 0 {
+			q = d.dlink[q]
+			continue
+		}
+		u, w := d.ulink[q], d.dlink[q]
+		d.dlink[u], d.ulink[w] = q, q
+		d.size[x]++
+		q--
 	}
-	u, w := d.ulink[q], d.dlink[q]
-	d.dlink[u], d.ulink[w] = q, q
-	d.size[x]++
-	q--
 }
 
 @ Steps X2--X8. An empty item list is a solution; otherwise we choose an item,

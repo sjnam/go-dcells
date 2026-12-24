@@ -116,11 +116,7 @@ func main() {
 	if n+n-2 > 62 {
 		log.Fatal("Sorry , I can't currently handle n>32!")
 	}
-	if sym && n > 1 {
-		@<Solve with symmetry reduction and draw whole orbits@>
-	} else {
-		@<Draw a board for each solution@>
-	}
+	if sym && n > 1 @<Solve with symmetry reduction and draw whole orbits@>@/ else @<Draw a board for each solution@>
 	out.Flush()
 }
 
@@ -182,13 +178,15 @@ for j := range n {
 each solution. The array |col| holds a solution: The queen in row~$r$ is in
 column |col[r]|.
 @<Draw a board for each solution@>=
-res := cells.NewXCC().Dance(problem(n, func(j, k int) bool { return true }))
-col := make([]int, n)
-i := 0
-for solution := range res.Solutions {
-	@<Read the solution into |col|@>
-	i++
-	printBoard(out, n, i, col)
+{
+	res := cells.NewXCC().Dance(problem(n, func(j, k int) bool { return true }))
+	col := make([]int, n)
+	i := 0
+	for solution := range res.Solutions {
+		@<Read the solution into |col|@>
+		i++
+		printBoard(out, n, i, col)
+	}
 }
 
 @ Each cover gives the positions of $n$ queens. In every option we look for the
@@ -337,22 +335,24 @@ has one function for each problem, and that function tells us for which cells
 the options should be written.
 
 @<Solve with symmetry reduction and draw whole orbits@>=
-var allows []func(j, k int) bool
-@<List the problems with a queen in a corner@>
-@<List the problems without a queen in a corner@>
-col := make([]int, n)
-imgs := make([][]int, 8) // the eight images of |col|
-for k := range imgs {
-	imgs[k] = make([]int, n)
-}
-i := 0
-for _, allow := range allows {
-	res := cells.NewXCC().Dance(problem(n, allow))
-	for solution := range res.Solutions {
-		@<Read the solution into |col|@>
-		@<Make the eight images of |col| in |imgs|@>
-		@<Skip |col| if it is not the representative@>
-		@<Print all the different solutions of the orbit@>
+{
+	var allows []func(j, k int) bool
+	@<List the problems with a queen in a corner@>
+	@<List the problems without a queen in a corner@>
+	col := make([]int, n)
+	imgs := make([][]int, 8) // the eight images of |col|
+	for k := range imgs {
+		imgs[k] = make([]int, n)
+	}
+	i := 0
+	for _, allow := range allows {
+		res := cells.NewXCC().Dance(problem(n, allow))
+		for solution := range res.Solutions {
+			@<Read the solution into |col|@>
+			@<Make the eight images of |col| in |imgs|@>
+			@<Skip |col| if it is not the representative@>
+			@<Print all the different solutions of the orbit@>
+		}
 	}
 }
 

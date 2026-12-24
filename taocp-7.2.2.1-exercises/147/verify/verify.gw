@@ -172,9 +172,7 @@ directions: entry $d$ says where the face that pointed in direction $d$ ends up.
 func rotations() [][6]int {
 	var out [][6]int
 	for _, p := range axisPerms {
-		for s := 0; s < 8; s++ {
-			@<Assemble one signed permutation and keep the proper ones@>
-		}
+		for s := 0; s < 8; s++ @<Assemble one signed permutation and keep the proper ones@>
 	}
 	return out
 }
@@ -183,25 +181,27 @@ func rotations() [][6]int {
 determinant, and a reflection is no use here: a cube cannot be turned into its
 mirror image by any motion.
 @<Assemble one signed permutation and keep the proper ones@>=
-det := permSign(p)
-var q [6]int
-for d := 0; d < 6; d++ {
-	var w [3]int
+{
+	det := permSign(p)
+	var q [6]int
+	for d := 0; d < 6; d++ {
+		var w [3]int
+		for a := 0; a < 3; a++ {
+			w[a] = dvec[d][p[a]]
+			if s&(1<<a) != 0 {
+				w[a] = -w[a]
+			}
+		}
+		q[d] = dirOf(w)
+	}
 	for a := 0; a < 3; a++ {
-		w[a] = dvec[d][p[a]]
 		if s&(1<<a) != 0 {
-			w[a] = -w[a]
+			det = -det
 		}
 	}
-	q[d] = dirOf(w)
-}
-for a := 0; a < 3; a++ {
-	if s&(1<<a) != 0 {
-		det = -det
+	if det > 0 {
+		out = append(out, q)
 	}
-}
-if det > 0 {
-	out = append(out, q)
 }
 
 @ @<Declarations@>=
@@ -499,23 +499,23 @@ func (b brick) solve() []tensor {
 	var out []tensor
 	for sol := range xc.Dance(strings.NewReader(in)).Solutions {
 		t := tensor{b, map[pt]byte{}}
-		for _, o := range sol {
-			@<Copy this option's face colours into the array@>
-		}
+		for _, o := range sol @<Copy this option's face colours into the array@>
 		out = append(out, t)
 	}
 	return out
 }
 
 @ @<Copy this option's face colours into the array@>=
-for _, it := range o {
-	i := strings.IndexByte(it, ':')
-	if i < 0 || it[0] != 'F' {
-		continue
+{
+	for _, it := range o {
+		i := strings.IndexByte(it, ':')
+		if i < 0 || it[0] != 'F' {
+			continue
+		}
+		var p pt
+		fmt.Sscanf(it[1:i], "%d.%d.%d", &p[0], &p[1], &p[2])
+		t.col[p] = it[i+1]
 	}
-	var p pt
-	fmt.Sscanf(it[1:i], "%d.%d.%d", &p[0], &p[1], &p[2])
-	t.col[p] = it[i+1]
 }
 
 @* Telling bricks apart.
@@ -531,26 +531,26 @@ func (b brick) syms() []func(pt) pt {
 		if d[0] != d[s[0]] || d[1] != d[s[1]] || d[2] != d[s[2]] {
 			continue
 		}
-		for f := 0; f < 8; f++ {
-			@<Add the symmetry that permutes by \\{s} and reverses by \\{f}@>
-		}
+		for f := 0; f < 8; f++ @<Add the symmetry that permutes by \\{s} and reverses by \\{f}@>
 	}
 	return out
 }
 
 @ @<Add the symmetry that permutes by \\{s} and reverses by \\{f}@>=
-sg, fl := s, f
-out = append(out, func(p pt) pt {
-	var q pt
-	for a := 0; a < 3; a++ {
-		v := p[sg[a]]
-		if fl&(1<<a) != 0 {
-			v = 2*d[a] - v
+{
+	sg, fl := s, f
+	out = append(out, func(p pt) pt {
+		var q pt
+		for a := 0; a < 3; a++ {
+			v := p[sg[a]]
+			if fl&(1<<a) != 0 {
+				v = 2*d[a] - v
+			}
+			q[a] = v
 		}
-		q[a] = v
-	}
-	return q
-})
+		return q
+	})
+}
 
 @ The colour part is easier still. Renaming the colours in order of first
 appearance produces a string that two bricks share exactly when a permutation
@@ -759,9 +759,7 @@ for _, s := range pats {
 	}
 	fmt.Println()
 }
-if dumpAll {
-	@<List every class with its six side colours@>
-}
+if dumpAll @<List every class with its six side colours@>
 
 @ @<Functions@>=
 func contains(ss []string, s string) bool {
@@ -778,23 +776,25 @@ each class with the colour on each of its six sides and how many colours that
 makes---a plain fact about a brick that owes nothing to any convention for
 ordering the pairs.
 @<List every class with its six side colours@>=
-var keys []string
-for k := range class {
-	keys = append(keys, k)
-}
-sort.Strings(keys)
-for _, k := range keys {
-	t := class[k]
-	_, na := t.canon()
-	pr := t.sidePairs()
-	set := map[byte]bool{}
-	for a := 0; a < 3; a++ {
-		set[pr[a][0]] = true
-		set[pr[a][1]] = true
+{
+	var keys []string
+	for k := range class {
+		keys = append(keys, k)
 	}
-	fmt.Printf("      aut %2d  %-14s  %c%c %c%c %c%c  %d colours on the surface\n",
-		na, t.sides(), pr[0][0], pr[0][1], pr[1][0], pr[1][1],
-		pr[2][0], pr[2][1], len(set))
+	sort.Strings(keys)
+	for _, k := range keys {
+		t := class[k]
+		_, na := t.canon()
+		pr := t.sidePairs()
+		set := map[byte]bool{}
+		for a := 0; a < 3; a++ {
+			set[pr[a][0]] = true
+			set[pr[a][1]] = true
+		}
+		fmt.Printf("      aut %2d  %-14s  %c%c %c%c %c%c  %d colours on the surface\n",
+			na, t.sides(), pr[0][0], pr[0][1], pr[1][0], pr[1][1],
+			pr[2][0], pr[2][1], len(set))
+	}
 }
 
 @* Six different colours.
@@ -876,28 +876,28 @@ func readPrinted(b brick, blocks []string) (tensor, error) {
 	if len(blocks) != 2*d[0]+1 {
 		return t, fmt.Errorf("want %d blocks, got %d", 2*d[0]+1, len(blocks))
 	}
-	for x, blk := range blocks {
-		@<Read one block of the array@>
-	}
+	for x, blk := range blocks @<Read one block of the array@>
 	return t, nil
 }
 
 @ @<Read one block of the array@>=
-rows := strings.Split(blk, "\n")
-if len(rows) != 2*d[1]+1 {
-	return t, fmt.Errorf("block %d: want %d rows, got %d", x, 2*d[1]+1, len(rows))
-}
-for y, row := range rows {
-	if len(row) != 2*d[2]+1 {
-		return t, fmt.Errorf("block %d row %d: %d columns", x, y, len(row))
+{
+	rows := strings.Split(blk, "\n")
+	if len(rows) != 2*d[1]+1 {
+		return t, fmt.Errorf("block %d: want %d rows, got %d", x, 2*d[1]+1, len(rows))
 	}
-	for z := 0; z < len(row); z++ {
-		isFace := x%2+y%2+z%2 == 2
-		if isFace == (row[z] == '.') {
-			return t, fmt.Errorf("(%d,%d,%d) is %q", x, y, z, row[z])
+	for y, row := range rows {
+		if len(row) != 2*d[2]+1 {
+			return t, fmt.Errorf("block %d row %d: %d columns", x, y, len(row))
 		}
-		if isFace {
-			t.col[pt{x, y, z}] = row[z]
+		for z := 0; z < len(row); z++ {
+			isFace := x%2+y%2+z%2 == 2
+			if isFace == (row[z] == '.') {
+				return t, fmt.Errorf("(%d,%d,%d) is %q", x, y, z, row[z])
+			}
+			if isFace {
+				t.col[pt{x, y, z}] = row[z]
+			}
 		}
 	}
 }
@@ -1220,36 +1220,36 @@ cand := filed[has][string(want)]
 if c == 0 {
 	cand = []string{"abcdef"}
 }
-for _, p := range cand {
-	@<Place |p| in cell |cs[c]| if its cube is free and its outer sides agree@>
-}
+for _, p := range cand @<Place |p| in cell |cs[c]| if its cube is free and its outer sides agree@>
 
 @ @<Place |p| in cell |cs[c]| if its cube is free and its outer sides agree@>=
-q := cubeOf[p]
-if used[q] {
-	continue
-}
-fits := true
-var fresh []int
-for _, f := range outer {
-	if x, ok := side[f]; !ok {
-		fresh = append(fresh, f)
-	} else if x != p[f] {
-		fits = false
+{
+	q := cubeOf[p]
+	if used[q] {
+		continue
 	}
-}
-if !fits {
-	continue
-}
-for _, f := range fresh {
-	side[f] = p[f]
-}
-used[q], at[cs[c]] = true, p
-place(c + 1)
-delete(at, cs[c])
-used[q] = false
-for _, f := range fresh {
-	delete(side, f)
+	fits := true
+	var fresh []int
+	for _, f := range outer {
+		if x, ok := side[f]; !ok {
+			fresh = append(fresh, f)
+		} else if x != p[f] {
+			fits = false
+		}
+	}
+	if !fits {
+		continue
+	}
+	for _, f := range fresh {
+		side[f] = p[f]
+	}
+	used[q], at[cs[c]] = true, p
+	place(c + 1)
+	delete(at, cs[c])
+	used[q] = false
+	for _, f := range fresh {
+		delete(side, f)
+	}
 }
 
 @* Index.

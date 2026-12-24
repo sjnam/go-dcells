@@ -49,18 +49,10 @@ hi := flag.Int("hi", 5328, "one past the last")
 flag.Parse()
 
 @ @<Do what the mode asks@>=
-if *mode == "pack" || *mode == "all" {
-	@<Count the packings and their classes@>
-}
-if *mode == "die" || *mode == "all" {
-	@<Check the two spot patterns@>
-}
-if *mode == "faces" || *mode == "all" {
-	@<Count what an assembly fixes@>
-}
-if *mode == "twice" || *mode == "all" {
-	@<Rearrange every red solution@>
-}
+if *mode == "pack" || *mode == "all" @<Count the packings and their classes@>
+if *mode == "die" || *mode == "all" @<Check the two spot patterns@>
+if *mode == "faces" || *mode == "all" @<Count what an assembly fixes@>
+if *mode == "twice" || *mode == "all" @<Rearrange every red solution@>
 
 @* The cube and its symmetries. Answer 337 uses the even/odd coordinates of
 exercise 145: the cubie in position $(i,j,k)$ sits at $(2i+1,2j+1,2k+1)$, so
@@ -112,31 +104,31 @@ func allMats(proper bool) []mat {
 	var out []mat
 	perms := [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
 	for _, p := range perms {
-		for s := 0; s < 8; s++ {
-			@<Build the signed permutation and keep it if wanted@>
-		}
+		for s := 0; s < 8; s++ @<Build the signed permutation and keep it if wanted@>
 	}
 	return out
 }
 
 @ @<Build the signed permutation and keep it if wanted@>=
-var m mat
-for i := 0; i < 3; i++ {
-	sgn := 1
-	if s>>i&1 == 1 {
-		sgn = -1
+{
+	var m mat
+	for i := 0; i < 3; i++ {
+		sgn := 1
+		if s>>i&1 == 1 {
+			sgn = -1
+		}
+		switch p[i] {
+		case 0:
+			m[i] = vec{sgn, 0, 0}
+		case 1:
+			m[i] = vec{0, sgn, 0}
+		default:
+			m[i] = vec{0, 0, sgn}
+		}
 	}
-	switch p[i] {
-	case 0:
-		m[i] = vec{sgn, 0, 0}
-	case 1:
-		m[i] = vec{0, sgn, 0}
-	default:
-		m[i] = vec{0, 0, sgn}
+	if !proper || det3(m) == 1 {
+		out = append(out, m)
 	}
-}
-if !proper || det3(m) == 1 {
-	out = append(out, m)
 }
 
 @* The bent tricube. Three cubies in an L. Of its eighteen cubie faces four are
@@ -194,9 +186,7 @@ func placements() []place {
 	for _, m := range allMats(true) {
 		for x := -2; x <= 2; x++ {
 			for y := -2; y <= 2; y++ {
-				for z := -2; z <= 2; z++ {
-					@<Place the piece at |(x,y,z)| under |m|@>
-				}
+				for z := -2; z <= 2; z++ @<Place the piece at |(x,y,z)| under |m|@>
 			}
 		}
 	}
@@ -204,28 +194,30 @@ func placements() []place {
 }
 
 @ @<Place the piece at |(x,y,z)| under |m|@>=
-t := vec{x, y, z}
-var p place
-ok := true
-for i, c := range pieceCells {
-	q := add(mul(m, c), t)
-	if outside(q) {
-		ok = false
-		break
+{
+	t := vec{x, y, z}
+	var p place
+	ok := true
+	for i, c := range pieceCells {
+		q := add(mul(m, c), t)
+		if outside(q) {
+			ok = false
+			break
+		}
+		p.cells[i] = q
 	}
-	p.cells[i] = q
-}
-if !ok {
-	continue
-}
-for _, f := range fs {
-	p.at = append(p.at, add(mul(m, f.c), t))
-	p.dir = append(p.dir, mul(m, f.d))
-}
-p.key = placeKey(p)
-if !seen[p.key] {
-	seen[p.key] = true
-	out = append(out, p)
+	if !ok {
+		continue
+	}
+	for _, f := range fs {
+		p.at = append(p.at, add(mul(m, f.c), t))
+		p.dir = append(p.dir, mul(m, f.d))
+	}
+	p.key = placeKey(p)
+	if !seen[p.key] {
+		seen[p.key] = true
+		out = append(out, p)
+	}
 }
 
 @ @<Functions@>=
@@ -344,20 +336,22 @@ func (p packing) canon() (string, int) {
 }
 
 @ @<Count the packings and their classes@>=
-ps := allPackings()
-cl := map[string]int{}
-stab := map[int]int{}
-for _, q := range ps {
-	k, fix := q.canon()
-	cl[k]++
-	stab[fix]++
+{
+	ps := allPackings()
+	cl := map[string]int{}
+	stab := map[int]int{}
+	for _, q := range ps {
+		k, fix := q.canon()
+		cl[k]++
+		stab[fix]++
+	}
+	sizes := map[int]int{}
+	for _, v := range cl {
+		sizes[v]++
+	}
+	fmt.Printf("%d packings, %d classes, sizes %v, stabilizer orders %v\n",
+		len(ps), len(cl), sizes, stab)
 }
-sizes := map[int]int{}
-for _, v := range cl {
-	sizes[v]++
-}
-fmt.Printf("%d packings, %d classes, sizes %v, stabilizer orders %v\n",
-	len(ps), len(cl), sizes, stab)
 
 @* The two dice. Answer 337 gives the red spots as 21 faces and says the green
 ones are the same except that 303 replaces 033 and 633 replaces 363. Before
@@ -390,28 +384,28 @@ cube it is on; the other two place the pip within that side.
 func sideOf(s string) (vec, [2]int) {
 	c := [3]int{int(s[0] - '0'), int(s[1] - '0'), int(s[2] - '0')}
 	for i := 0; i < 3; i++ {
-		if c[i] == 0 || c[i] == 6 {
-			@<Return the outward normal and the pip's place@>
-		}
+		if c[i] == 0 || c[i] == 6 @<Return the outward normal and the pip's place@>
 	}
 	panic("not a face of the cube")
 }
 
 @ @<Return the outward normal and the pip's place@>=
-d := -1
-if c[i] == 6 {
-	d = 1
-}
-n := [3]vec{{d, 0, 0}, {0, d, 0}, {0, 0, d}}[i]
-var rest [2]int
-k := 0
-for j := 0; j < 3; j++ {
-	if j != i {
-		rest[k] = c[j]
-		k++
+{
+	d := -1
+	if c[i] == 6 {
+		d = 1
 	}
+	n := [3]vec{{d, 0, 0}, {0, d, 0}, {0, 0, d}}[i]
+	var rest [2]int
+	k := 0
+	for j := 0; j < 3; j++ {
+		if j != i {
+			rest[k] = c[j]
+			k++
+		}
+	}
+	return n, rest
 }
-return n, rest
 
 @ The handedness is the one thing the coordinates do not settle by themselves.
 Taking the outward normals of the 1, the 2 and the 3 as the rows of a matrix, a
@@ -507,14 +501,10 @@ func spotAt(n vec, u, v int) string {
 @ @<Functions@>=
 func spottedDice() (int, map[int]int) {
 	var all []map[string]bool
-	for _, a := range allMats(false) {
-		@<Put the numbers on the sides and the pips on the numbers@>
-	}
+	for _, a := range allMats(false) @<Put the numbers on the sides and the pips on the numbers@>
 	cl := map[string]int{}
 	stab := map[int]int{}
-	for _, d := range all {
-		@<Reduce one spotted die by the rotations@>
-	}
+	for _, d := range all @<Reduce one spotted die by the rotations@>
 	return len(cl), stab
 }
 
@@ -522,42 +512,46 @@ func spottedDice() (int, map[int]int) {
 putting the numbers on the sides exactly once.
 
 @<Put the numbers on the sides and the pips on the numbers@>=
-side := map[int]vec{}
-for i, n := range []vec{{0, 0, -1}, {0, -1, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}} {
-	side[i+1] = mul(a, n)
-}
-for i := 0; i < 8; i++ {
-	d := map[string]bool{}
-	for k := 1; k <= 6; k++ {
-		pick := 0
-		switch k {
-		case 2:
-			pick = i & 1
-		case 3:
-			pick = i >> 1 & 1
-		case 6:
-			pick = i >> 2 & 1
-		}
-		for _, uv := range pipLayout[k][pick] {
-			d[spotAt(side[k], uv[0], uv[1])] = true
-		}
+{
+	side := map[int]vec{}
+	for i, n := range []vec{{0, 0, -1}, {0, -1, 0}, {-1, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}} {
+		side[i+1] = mul(a, n)
 	}
-	all = append(all, d)
+	for i := 0; i < 8; i++ {
+		d := map[string]bool{}
+		for k := 1; k <= 6; k++ {
+			pick := 0
+			switch k {
+			case 2:
+				pick = i & 1
+			case 3:
+				pick = i >> 1 & 1
+			case 6:
+				pick = i >> 2 & 1
+			}
+			for _, uv := range pipLayout[k][pick] {
+				d[spotAt(side[k], uv[0], uv[1])] = true
+			}
+		}
+		all = append(all, d)
+	}
 }
 
 @ @<Reduce one spotted die by the rotations@>=
-best, fix := "", 0
-for _, m := range allMats(true) {
-	k := dieKey(turnDie(d, m))
-	if best == "" || k < best {
-		best = k
+{
+	best, fix := "", 0
+	for _, m := range allMats(true) {
+		k := dieKey(turnDie(d, m))
+		if best == "" || k < best {
+			best = k
+		}
+		if k == dieKey(d) {
+			fix++
+		}
 	}
-	if k == dieKey(d) {
-		fix++
-	}
+	cl[best]++
+	stab[fix]++
 }
-cl[best]++
-stab[fix]++
 
 @ @<Functions@>=
 func dieKey(d map[string]bool) string {
@@ -580,10 +574,12 @@ func turnDie(d map[string]bool, m mat) map[string]bool {
 }
 
 @ @<Check the two spot patterns@>=
-checkDie(redSpots, "red")
-checkDie(greenSpots(), "green")
-n, stab := spottedDice()
-fmt.Printf("%d ways to put spots on a die, stabilizer orders %v\n", n, stab)
+{
+	checkDie(redSpots, "red")
+	checkDie(greenSpots(), "green")
+	n, stab := spottedDice()
+	fmt.Printf("%d ways to put spots on a die, stabilizer orders %v\n", n, stab)
+}
 
 @* Colouring a red solution. For each placement I want to know which of the
 piece's fourteen faces show on the outside of the cube, and where.
@@ -659,11 +655,13 @@ func markUp(p packing, one map[string]pinfo, spots map[string]bool) marks {
 }
 
 @ @<Count what an assembly fixes@>=
-all := info(placements())
-one := byCells(all)
-ps := allPackings()
-@<Ask how many faces a piece shows@>
-@<Ask whether an inner face ever shows@>
+{
+	all := info(placements())
+	one := byCells(all)
+	ps := allPackings()
+	@<Ask how many faces a piece shows@>
+	@<Ask whether an inner face ever shows@>
+}
 
 @ @<Ask how many faces a piece shows@>=
 lo, hi, total := 99, 0, 0
@@ -738,9 +736,7 @@ func greenProblem(m marks, all []pinfo, green map[string]bool) string {
 	}
 	@<Write the cell items@>
 	@<Turn the last line into an item line with the placement tags@>
-	for j := 0; j < 9; j++ {
-		@<Write the options for piece |j|@>
-	}
+	for j := 0; j < 9; j++ @<Write the options for piece |j|@>
 	return b.String()
 }
 
@@ -754,13 +750,15 @@ b.Reset()
 b.WriteString(head + "\n" + rest)
 
 @ @<Write the options for piece |j|@>=
-for _, k := range allowed(m, j, all, green) {
-	var cs []string
-	for _, c := range all[k].pl.cells {
-		cs = append(cs, fmt.Sprintf("c%d%d%d", c.x, c.y, c.z))
+{
+	for _, k := range allowed(m, j, all, green) {
+		var cs []string
+		for _, c := range all[k].pl.cells {
+			cs = append(cs, fmt.Sprintf("c%d%d%d", c.x, c.y, c.z))
+		}
+		sort.Strings(cs)
+		fmt.Fprintf(&b, "p%d %s f%d\n", j, strings.Join(cs, " "), k)
 	}
-	sort.Strings(cs)
-	fmt.Fprintf(&b, "p%d %s f%d\n", j, strings.Join(cs, " "), k)
 }
 
 @ @<Functions@>=
@@ -789,18 +787,20 @@ assembly, and a green spot has to go on a face the red assembly left free---so
 the number of faces left unspecified is exactly the number specified twice.
 
 @<Rearrange every red solution@>=
-all := info(placements())
-one := byCells(all)
-red := map[string]bool{}
-for _, s := range redSpots {
-	red[s] = true
+{
+	all := info(placements())
+	one := byCells(all)
+	red := map[string]bool{}
+	for _, s := range redSpots {
+		red[s] = true
+	}
+	green := map[string]bool{}
+	for _, s := range greenSpots() {
+		green[s] = true
+	}
+	ps := allPackings()
+	@<Try to rearrange each red solution in turn@>
 }
-green := map[string]bool{}
-for _, s := range greenSpots() {
-	green[s] = true
-}
-ps := allPackings()
-@<Try to rearrange each red solution in turn@>
 
 @ @<Try to rearrange each red solution in turn@>=
 nred, pairs, best, bestAt := 0, 0, 0, 0

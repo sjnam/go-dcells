@@ -29,10 +29,10 @@ type MCC struct {
 	Debug         bool          // print input summary and final stats to stderr
 	PulseInterval time.Duration // if positive, offer periodic Heartbeat strings
 
-//line ssmcc.gw:767
+//line ssmcc.gw:765
 	Bound func(Frame) int // lower bound on the cost still to come; may be nil
 
-//line ssmcc.gw:772
+//line ssmcc.gw:770
 	Best int // with Minimize, how many of the cheapest covers to hunt for
 
 //line ssmcc.gw:175
@@ -76,7 +76,7 @@ type MCC struct {
 
 //line ssmcc.gw:181
 
-//line ssmcc.gw:782
+//line ssmcc.gw:780
 	minimizing bool
 	optNo      []int32     // by node: the option that the node belongs to
 	optCost    []int64     // by option number: the price the caller put on it
@@ -255,7 +255,7 @@ func (m *MCC) search(stage int) bool {
 
 //line ssmcc.gw:345
 
-//line ssmcc.gw:980
+//line ssmcc.gw:978
 	if m.minimizing {
 		rest := m.taxDue
 		if m.Bound != nil {
@@ -268,12 +268,11 @@ func (m *MCC) search(stage int) bool {
 
 //line ssmcc.gw:346
 
-//line ssmcc.gw:948
+//line ssmcc.gw:946
 	if m.minimizing {
 		budget := m.podium[0] - m.cost - m.taxDue
-		for ; m.swept < len(m.byNet) && m.byNet[m.swept].net >= budget; m.swept++ {
-
-//line ssmcc.gw:956
+		for ; m.swept < len(m.byNet) && m.byNet[m.swept].net >= budget; m.swept++ /*line ssmcc.gw:952*/ {
+//line ssmcc.gw:953
 			for cur := int(m.byNet[m.swept].node); m.nd[cur].itm > 0; cur++ {
 				ii, p := int(m.nd[cur].itm), int(m.nd[cur].loc)
 				if m.pos(ii) >= m.active || p >= ii+m.size(ii) {
@@ -291,14 +290,13 @@ func (m *MCC) search(stage int) bool {
 				m.nd[cur].loc, m.nd[nnp].loc = int32(ii+ss), int32(p)
 				m.updates++
 
-//line ssmcc.gw:966
+//line ssmcc.gw:963
 				if ss == 0 {
 					m.deactivate(ii) // nothing left in its set
 				}
 			}
-
-//line ssmcc.gw:952
-		}
+		} /*line ssmcc.gw:948*/
+//line ssmcc.gw:949
 	}
 
 //line ssmcc.gw:348
@@ -317,7 +315,7 @@ func (m *MCC) search(stage int) bool {
 	m.included = ensure(m.included, stage+1)
 	m.included[stage] = int32(opt)
 
-//line ssmcc.gw:993
+//line ssmcc.gw:991
 	price, tax := int64(0), int64(0)
 	if m.minimizing {
 		o := m.optNo[opt]
@@ -357,7 +355,7 @@ func (m *MCC) forcedMove(stage, bi int) bool {
 	m.included = ensure(m.included, stage+1)
 	m.included[stage] = int32(opt)
 
-//line ssmcc.gw:993
+//line ssmcc.gw:991
 	price, tax := int64(0), int64(0)
 	if m.minimizing {
 		o := m.optNo[opt]
@@ -434,9 +432,8 @@ func (m *MCC) coverOrCommit(ii, cur, p int) bool {
 	if ii < m.second {
 		m.setBound(ii, m.bound(ii)-1)
 	}
-	if ii >= m.second || m.bound(ii) == 0 {
-
-//line ssmcc.gw:519
+	if ii >= m.second || m.bound(ii) == 0 /*line ssmcc.gw:515*/ {
+//line ssmcc.gw:516
 		ss := m.size(ii)
 		c := 0
 		if ii >= m.second {
@@ -454,11 +451,8 @@ func (m *MCC) coverOrCommit(ii, cur, p int) bool {
 			}
 		}
 		m.deactivate(ii)
-
-//line ssmcc.gw:507
-	} else {
-
-//line ssmcc.gw:542
+	} else /*line ssmcc.gw:505*/ /*line ssmcc.gw:540*/ {
+//line ssmcc.gw:541
 		ss := m.size(ii) - 1
 		if ss < m.bound(ii)-m.slack(ii) {
 			m.forced = 0
@@ -475,11 +469,10 @@ func (m *MCC) coverOrCommit(ii, cur, p int) bool {
 			m.nd[cur].loc, m.nd[nnp].loc = int32(ii+ss), int32(p)
 			m.updates++
 
-//line ssmcc.gw:551
+//line ssmcc.gw:550
 		}
-
-//line ssmcc.gw:509
-	}
+	} /*line ssmcc.gw:505*/
+//line ssmcc.gw:506
 	return true
 }
 
@@ -602,9 +595,8 @@ func (m *MCC) restoreState(mark int) {
 //line ssmcc.gw:679
 func (m *MCC) visit(stage int) bool {
 	m.count++
-	if m.minimizing {
-
-//line ssmcc.gw:1002
+	if m.minimizing /*line ssmcc.gw:1000*/ {
+//line ssmcc.gw:1001
 		h, i := m.podium, 0
 		for j := 1; j < len(h); j = 2*i + 1 {
 			if j+1 < len(h) && h[j+1] > h[j] {
@@ -617,9 +609,8 @@ func (m *MCC) visit(stage int) bool {
 			i = j
 		}
 		h[i] = m.cost
-
-//line ssmcc.gw:683
-	}
+	} /*line ssmcc.gw:681*/
+//line ssmcc.gw:682
 	sol := make([]Option, stage)
 	for k := 0; k < stage; k++ {
 		sol[k] = m.option(int(m.included[k]))
@@ -632,7 +623,7 @@ func (m *MCC) visit(stage int) bool {
 	}
 }
 
-//line ssmcc.gw:697
+//line ssmcc.gw:695
 func (m *MCC) tick() {
 	if m.pulse == nil {
 		return
@@ -647,7 +638,7 @@ func (m *MCC) tick() {
 	}
 }
 
-//line ssmcc.gw:712
+//line ssmcc.gw:710
 func (m *MCC) option(p int) Option {
 	for m.nd[p-1].itm > 0 {
 		p--
@@ -663,11 +654,11 @@ func (m *MCC) option(p int) Option {
 	return opt
 }
 
-//line ssmcc.gw:806
+//line ssmcc.gw:804
 func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 	m.inputMatrix(rd)
 
-//line ssmcc.gw:822
+//line ssmcc.gw:820
 	m.optNo = make([]int32, m.lastNode+1)
 	m.optCost = make([]int64, int(m.options)+1)
 	o := int32(0)
@@ -682,16 +673,16 @@ func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 		m.optNo[k] = o
 	}
 
-//line ssmcc.gw:842
+//line ssmcc.gw:840
 	m.itemBase = make([]int32, m.itemlen+1)
 	for k := 0; k < m.itemlen; k++ {
 		base := int(m.item[k])
 		m.itemBase[m.itemNo(base)] = int32(base)
 	}
 
-//line ssmcc.gw:809
+//line ssmcc.gw:807
 
-//line ssmcc.gw:865
+//line ssmcc.gw:863
 	m.optTax = make([]int64, len(m.optCost))
 	m.taxDue = 0
 	for k := 0; k < m.active; k++ {
@@ -700,23 +691,23 @@ func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 			continue
 		}
 
-//line ssmcc.gw:880
+//line ssmcc.gw:878
 		t := infCost
 		for c := x; c < x+m.size(x); c++ {
 			o := m.optNo[int(m.set[c])]
 			t = min(t, m.optCost[o]-m.optTax[o])
 		}
 
-//line ssmcc.gw:873
+//line ssmcc.gw:871
 		for c := x; c < x+m.size(x); c++ {
 			m.optTax[m.optNo[int(m.set[c])]] += t
 		}
 		m.taxDue += t * int64(m.bound(x))
 	}
 
-//line ssmcc.gw:810
+//line ssmcc.gw:808
 
-//line ssmcc.gw:893
+//line ssmcc.gw:891
 	for o := 1; o < len(m.optCost); o++ {
 		if net := m.optCost[o] - m.optTax[o]; net < 0 {
 			panic(fmt.Sprintf("dcells: option %d has negative net cost %d; "+
@@ -724,9 +715,9 @@ func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 		}
 	}
 
-//line ssmcc.gw:811
+//line ssmcc.gw:809
 
-//line ssmcc.gw:909
+//line ssmcc.gw:907
 	m.byNet = m.byNet[:0]
 	for k := 1; k < m.lastNode; k++ {
 		if m.nd[k].itm > 0 && m.nd[k-1].itm <= 0 {
@@ -739,16 +730,16 @@ func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 		return cmp.Compare(b.net, a.net)
 	})
 
-//line ssmcc.gw:812
+//line ssmcc.gw:810
 
-//line ssmcc.gw:901
+//line ssmcc.gw:899
 	m.podium = make([]int64, max(m.Best, 1))
 	for i := range m.podium {
 		m.podium[i] = infCost
 	}
 	m.swept = 0
 
-//line ssmcc.gw:813
+//line ssmcc.gw:811
 	m.minimizing = true
 
 //line ssmcc.gw:279
@@ -795,7 +786,7 @@ func (m *MCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 
 	return &Result{Solutions: m.solStream, Heartbeat: m.heartbeat}
 
-//line ssmcc.gw:815
+//line ssmcc.gw:813
 }
 
 //line ssmcc.gw:1019
@@ -845,9 +836,8 @@ func mustAtoi(s string) int {
 }
 
 func parseItemSpec(tok string, inSecondary bool) (name string, lower, upper int) {
-	if i := strings.IndexByte(tok, '|'); i >= 0 {
-
-//line ssmcc.gw:1101
+	if i := strings.IndexByte(tok, '|'); i >= 0 /*line ssmcc.gw:1099*/ {
+//line ssmcc.gw:1100
 		if inSecondary {
 			failf("secondary item cannot have a multiplicity: %q", tok)
 		}
@@ -865,9 +855,8 @@ func parseItemSpec(tok string, inSecondary bool) (name string, lower, upper int)
 			failf("lower bound exceeds upper bound: %q", tok)
 		}
 		name = nm
-
-//line ssmcc.gw:1088
-	} else {
+	} else /*line ssmcc.gw:1086*/ {
+//line ssmcc.gw:1087
 		name, lower, upper = tok, 1, 1
 	}
 	if name == "" {
@@ -943,9 +932,8 @@ func (m *MCC) readOptions(br *bufio.Reader) {
 func (m *MCC) readOption(buf []byte) {
 	spacer := m.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-
-//line ssmcc.gw:1203
+	for p := skipSpace(buf, 0); buf[p] != 0; /*line ssmcc.gw:1201*/ {
+//line ssmcc.gw:1202
 		name, next := token(buf, p, true)
 		if name == "" {
 			failf("empty item name")
@@ -969,10 +957,9 @@ func (m *MCC) readOption(buf []byte) {
 			m.nd[m.lastNode].clr = 0
 		}
 		p = skipSpace(buf, next)
+	} /*line ssmcc.gw:1187*/
 
 //line ssmcc.gw:1189
-	}
-
 	if !hasPrimary {
 
 //line ssmcc.gw:1228
@@ -983,7 +970,7 @@ func (m *MCC) readOption(buf []byte) {
 			m.lastNode--
 		}
 
-//line ssmcc.gw:1193
+//line ssmcc.gw:1191
 		return
 	}
 	m.nd[spacer].loc = int32(m.lastNode - spacer)

@@ -92,12 +92,8 @@ is the single bit |t| $\oplus$ 1.
 
 @<Functions@>=
 func transform(h hs, k int) hs {
-	if k >= 4 {
-		@<Reflect the quarter@>
-	}
-	for i := 0; i < k%4; i++ {
-		@<Turn the quarter@>
-	}
+	if k >= 4 @<Reflect the quarter@>
+	for i := 0; i < k%4; i++ @<Turn the quarter@>
 	return h
 }
 
@@ -112,14 +108,18 @@ func transformH(h half, k int) half {
 }
 
 @ @<Reflect the quarter@>=
-q := h.q
-if q%2 == 1 {
-	q = (q + 2) % 4
+{
+	q := h.q
+	if q%2 == 1 {
+		q = (q + 2) % 4
+	}
+	h = hs{-h.x - 1, h.y, q}
 }
-h = hs{-h.x - 1, h.y, q}
 
 @ @<Turn the quarter@>=
-h = hs{-h.y - 1, h.x, (h.q + 1) % 4}
+{
+	h = hs{-h.y - 1, h.x, (h.q + 1) % 4}
+}
 
 @ A polyabolo is a region of the plane, so I identify one by the set of
 quarters it covers: that makes the two ways of cutting a full cell the same
@@ -220,9 +220,7 @@ func growH(upto int) [][]piece {
 	all[1] = []piece{{half{0, 0, 0}}}
 	for n := 2; n <= upto; n++ {
 		seen := map[string]bool{}
-		for _, p := range all[n-1] {
-			@<Add one triangle to |p| in every way@>
-		}
+		for _, p := range all[n-1] @<Add one triangle to |p| in every way@>
 	}
 	return all
 }
@@ -233,22 +231,24 @@ the facing quarter---five candidates, of which the ones that would overlap the
 piece are thrown away.
 
 @<Add one triangle to |p| in every way@>=
-used := map[hs]bool{}
-for _, h := range p {
-	for _, q := range h.quarters() {
-		used[q] = true
-	}
-}
-for _, h := range p {
-	for _, g := range neighbours(h) {
-		q := g.quarters()
-		if used[q[0]] || used[q[1]] {
-			continue
+{
+	used := map[hs]bool{}
+	for _, h := range p {
+		for _, q := range h.quarters() {
+			used[q] = true
 		}
-		t := append(append(piece{}, p...), g)
-		if k := t.canon(); !seen[k] {
-			seen[k] = true
-			all[n] = append(all[n], t)
+	}
+	for _, h := range p {
+		for _, g := range neighbours(h) {
+			q := g.quarters()
+			if used[q[0]] || used[q[1]] {
+				continue
+			}
+			t := append(append(piece{}, p...), g)
+			if k := t.canon(); !seen[k] {
+				seen[k] = true
+				all[n] = append(all[n], t)
+			}
 		}
 	}
 }
@@ -461,24 +461,24 @@ func (p param) region() shape {
 	var s shape
 	for y := 0; y < p.m; y++ {
 		for x := 0; x < p.n; x++ {
-			for q := 0; q < 4; q++ {
-				@<Keep the quarter unless a corner cut takes it@>
-			}
+			for q := 0; q < 4; q++ @<Keep the quarter unless a corner cut takes it@>
 		}
 	}
 	return s
 }
 
 @ @<Keep the quarter unless a corner cut takes it@>=
-h := hs{x, y, q}
-cx, cy := h.cent6()
-switch {
-case cx+cy < 6*p.a:
-case cx-cy > 6*(p.n-p.b):
-case cx+cy > 6*(p.n+p.m-p.c):
-case cy-cx > 6*(p.m-p.d):
-default:
-	s = append(s, h)
+{
+	h := hs{x, y, q}
+	cx, cy := h.cent6()
+	switch {
+	case cx+cy < 6*p.a:
+	case cx-cy > 6*(p.n-p.b):
+	case cx+cy > 6*(p.n+p.m-p.c):
+	case cy-cx > 6*(p.m-p.d):
+	default:
+		s = append(s, h)
+	}
 }
 
 @ The same shape arises from several parameter tuples, since the rectangle has
@@ -496,9 +496,7 @@ func (p param) canonical() bool {
 	rivals := [][4]int{
 		{p.b, p.a, p.d, p.c}, {p.c, p.d, p.a, p.b}, {p.d, p.c, p.b, p.a},
 	}
-	if p.m == p.n {
-		@<Add the rivals of a square@>
-	}
+	if p.m == p.n @<Add the rivals of a square@>
 	for _, r := range rivals {
 		if !lexGE(t, r) {
 			return false
@@ -517,9 +515,11 @@ func lexGE(u, v [4]int) bool {
 }
 
 @ @<Add the rivals of a square@>=
-rivals = append(rivals,
-	[4]int{p.a, p.d, p.c, p.b}, [4]int{p.b, p.c, p.d, p.a},
-	[4]int{p.c, p.b, p.a, p.d}, [4]int{p.d, p.a, p.b, p.c})
+{
+	rivals = append(rivals,
+		[4]int{p.a, p.d, p.c, p.b}, [4]int{p.b, p.c, p.d, p.a},
+		[4]int{p.c, p.b, p.a, p.d}, [4]int{p.d, p.a, p.b, p.c})
+}
 
 @ The search needs a bound, and the answer supplies one: the smallest positive
 size with $m<n$ is $2m(n-m)$, and with $m=n$ it is $2n-1$, so $n\le(N+2)/2$.
@@ -683,9 +683,7 @@ func packInput(p param, ps map[string]piece) (string, int) {
 	@<Write the items@>
 	n := 0
 	for _, name := range letters() {
-		for _, o := range ps[name].orients() {
-			@<Write every placement of |o|@>
-		}
+		for _, o := range ps[name].orients() @<Write every placement of |o|@>
 	}
 	return b.String(), n
 }
@@ -705,24 +703,26 @@ b.WriteString(strings.Join(items, " "))
 b.WriteString("\n")
 
 @ @<Write every placement of |o|@>=
-q := o.quarters().norm()
-for dy := 0; dy < p.m; dy++ {
-	for dx := 0; dx < p.n; dx++ {
-		var cells []string
-		for _, c := range q {
-			g := hs{c.x + dx, c.y + dy, c.q}
-			if !reg[g] {
-				cells = nil
-				break
+{
+	q := o.quarters().norm()
+	for dy := 0; dy < p.m; dy++ {
+		for dx := 0; dx < p.n; dx++ {
+			var cells []string
+			for _, c := range q {
+				g := hs{c.x + dx, c.y + dy, c.q}
+				if !reg[g] {
+					cells = nil
+					break
+				}
+				cells = append(cells, qname(g))
 			}
-			cells = append(cells, qname(g))
+			if cells == nil {
+				continue
+			}
+			sort.Strings(cells)
+			fmt.Fprintf(&b, "%s %s\n", name, strings.Join(cells, " "))
+			n++
 		}
-		if cells == nil {
-			continue
-		}
-		sort.Strings(cells)
-		fmt.Fprintf(&b, "%s %s\n", name, strings.Join(cells, " "))
-		n++
 	}
 }
 
@@ -752,21 +752,11 @@ func (p param) selfSyms() int {
 and print.
 
 @<Do what the mode asks@>=
-if *mode == "census" || *mode == "all" {
-	@<Take the census@>
-}
-if *mode == "pieces" || *mode == "all" {
-	@<Check the fourteen tetraboloes@>
-}
-if *mode == "bound" || *mode == "all" {
-	@<Check the smallest sizes@>
-}
-if *mode == "convex" || *mode == "all" {
-	@<List the convex shapes@>
-}
-if *mode == "pack" || *mode == "all" {
-	@<Pack what is left@>
-}
+if *mode == "census" || *mode == "all" @<Take the census@>
+if *mode == "pieces" || *mode == "all" @<Check the fourteen tetraboloes@>
+if *mode == "bound" || *mode == "all" @<Check the smallest sizes@>
+if *mode == "convex" || *mode == "all" @<List the convex shapes@>
+if *mode == "pack" || *mode == "all" @<Pack what is left@>
 
 @ The census is the expensive part---the number of polyaboloes grows by a
 factor of about 3.6 each time---so it stops at 11 unless told otherwise. Every
@@ -774,40 +764,44 @@ line has to agree, and that is the evidence that the six parameters miss
 nothing and count nothing twice.
 
 @<Take the census@>=
-fmt.Println("N   polyaboloes   convex   by parameters")
-all := growH(*upto)
-for n := 1; n <= *upto; n++ {
-	cv := 0
-	for _, p := range all[n] {
-		if p.quarters().norm().convex() {
-			cv++
+{
+	fmt.Println("N   polyaboloes   convex   by parameters")
+	all := growH(*upto)
+	for n := 1; n <= *upto; n++ {
+		cv := 0
+		for _, p := range all[n] {
+			if p.quarters().norm().convex() {
+				cv++
+			}
 		}
+		mark := "ok"
+		if cv != len(convexAll(n)) {
+			mark = "MISMATCH"
+		}
+		fmt.Printf("%2d %11d %8d %14d  %s\n", n, len(all[n]), cv,
+			len(convexAll(n)), mark)
 	}
-	mark := "ok"
-	if cv != len(convexAll(n)) {
-		mark = "MISMATCH"
-	}
-	fmt.Printf("%2d %11d %8d %14d  %s\n", n, len(all[n]), cv,
-		len(convexAll(n)), mark)
 }
 
 @ The tetraboloes are checked against the growth, and then O'Beirne's five are
 named.
 
 @<Check the fourteen tetraboloes@>=
-ps := tetraboloes()
-@<Match the lettered pieces with the grown ones@>
-var odd []string
-for _, name := range letters() {
-	back, fwd := ps[name].unmatched()
-	if back%2 != fwd%2 {
-		fmt.Printf("piece %s: parities differ, %d and %d\n", name, back, fwd)
+{
+	ps := tetraboloes()
+	@<Match the lettered pieces with the grown ones@>
+	var odd []string
+	for _, name := range letters() {
+		back, fwd := ps[name].unmatched()
+		if back%2 != fwd%2 {
+			fmt.Printf("piece %s: parities differ, %d and %d\n", name, back, fwd)
+		}
+		if back%2 == 1 {
+			odd = append(odd, name)
+		}
 	}
-	if back%2 == 1 {
-		odd = append(odd, name)
-	}
+	fmt.Printf("odd in each direction: %v\n", odd)
 }
-fmt.Printf("odd in each direction: %v\n", odd)
 
 @ @<Match the lettered pieces with the grown ones@>=
 mine := map[string]string{}
@@ -831,49 +825,55 @@ fmt.Printf("%d tetraboloes, all fourteen lettered\n", len(mine))
 @ The claim that bounds the search, over a range wide enough to be convincing.
 
 @<Check the smallest sizes@>=
-bad := 0
-for m := 1; m <= 12; m++ {
-	for n := m; n <= 24; n++ {
-		want := 2 * m * (n - m)
-		if m == n {
-			want = 2*n - 1
-		}
-		if smallest(m, n) != want {
-			bad++
-			fmt.Printf("m=%d n=%d: smallest positive size %d, not %d\n",
-				m, n, smallest(m, n), want)
+{
+	bad := 0
+	for m := 1; m <= 12; m++ {
+		for n := m; n <= 24; n++ {
+			want := 2 * m * (n - m)
+			if m == n {
+				want = 2*n - 1
+			}
+			if smallest(m, n) != want {
+				bad++
+				fmt.Printf("m=%d n=%d: smallest positive size %d, not %d\n",
+					m, n, smallest(m, n), want)
+			}
 		}
 	}
+	fmt.Printf("smallest positive sizes: %d disagreements\n", bad)
 }
-fmt.Printf("smallest positive sizes: %d disagreements\n", bad)
 
 @ Listing the convex $N$-aboloes, with the parity test applied. Each one is
 also put through the convexity test of the previous part, so that the
 parameters and the geometry agree shape by shape.
 
 @<List the convex shapes@>=
-cs := convexAll(*size)
-pass := 0
-for _, p := range cs {
-	r := p.region().norm()
-	if !r.convex() || len(r) != 2*p.size() {
-		fmt.Printf("%v is not a convex %d-abolo\n", p, *size)
+{
+	cs := convexAll(*size)
+	pass := 0
+	for _, p := range cs {
+		r := p.region().norm()
+		if !r.convex() || len(r) != 2*p.size() {
+			fmt.Printf("%v is not a convex %d-abolo\n", p, *size)
+		}
+		if p.parityOK() {
+			pass++
+			fmt.Printf("%v passes the parity test\n", p)
+		}
 	}
-	if p.parityOK() {
-		pass++
-		fmt.Printf("%v passes the parity test\n", p)
-	}
+	fmt.Printf("%d convex %d-aboloes, %d pass\n", len(cs), *size, pass)
 }
-fmt.Printf("%d convex %d-aboloes, %d pass\n", len(cs), *size, pass)
 
 @ And at last the packings.
 
 @<Pack what is left@>=
-for _, p := range convexAll(*size) {
-	if !p.parityOK() {
-		continue
+{
+	for _, p := range convexAll(*size) {
+		if !p.parityOK() {
+			continue
+		}
+		@<Count the packings of |p|@>
 	}
-	@<Count the packings of |p|@>
 }
 
 @ @<Count the packings of |p|@>=

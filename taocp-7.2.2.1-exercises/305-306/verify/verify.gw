@@ -181,9 +181,7 @@ and reduce. Exactly ten survive.
 @<Functions@>=
 func pieces() []piece {
 	seen := map[string]piece{}
-	for _, big := range [][2]pt{{{1, 1}, {1, 3}}, {{1, 1}, {3, 1}}} {
-		@<Glue every small domino onto this large one@>
-	}
+	for _, big := range [][2]pt{{{1, 1}, {1, 3}}, {{1, 1}, {3, 1}}} @<Glue every small domino onto this large one@>
 	var keys []string
 	for k := range seen {
 		keys = append(keys, k)
@@ -197,20 +195,22 @@ func pieces() []piece {
 }
 
 @ @<Glue every small domino onto this large one@>=
-touching := map[pt]bool{}
-for _, g := range big {
-	for _, d := range []pt{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
-		touching[pt{g.a + d.a, g.b + d.b}] = true
-	}
-}
-for p := range touching {
-	for _, d := range smallSteps {
-		q := pt{p.a + d.a, p.b + d.b}
-		if !small(q) {
-			continue
+{
+	touching := map[pt]bool{}
+	for _, g := range big {
+		for _, d := range []pt{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			touching[pt{g.a + d.a, g.b + d.b}] = true
 		}
-		pc := piece{big, [2]pt{p, q}}
-		seen[pc.canon()] = pc.tidy()
+	}
+	for p := range touching {
+		for _, d := range smallSteps {
+			q := pt{p.a + d.a, p.b + d.b}
+			if !small(q) {
+				continue
+			}
+			pc := piece{big, [2]pt{p, q}}
+			seen[pc.canon()] = pc.tidy()
+		}
 	}
 }
 
@@ -318,9 +318,7 @@ func (w prob) options(q piece) []piece {
 	r := q.tidy()
 	for turn := 0; turn < 4; turn++ {
 		for da := -4 * w.x.m; da <= 4*w.x.m; da += 2 {
-			for db := -4 * w.x.n; db <= 4*w.x.n; db += 2 {
-				@<Slide the piece there and keep it if it fits@>
-			}
+			for db := -4 * w.x.n; db <= 4*w.x.n; db += 2 @<Slide the piece there and keep it if it fits@>
 		}
 		r = r.turn()
 	}
@@ -328,18 +326,20 @@ func (w prob) options(q piece) []piece {
 }
 
 @ @<Slide the piece there and keep it if it fits@>=
-var s piece
-for i := 0; i < 2; i++ {
-	s.big[i] = pt{r.big[i].a + da, r.big[i].b + db}
-	s.small[i] = pt{r.small[i].a + da, r.small[i].b + db}
-}
-if !w.x.insideLarge(s.big[0]) || !w.x.insideLarge(s.big[1]) {
-	continue
-}
-@<Ask whether the upper layer allows this placement@>
-if s = s.sorted(); !seen[s] {
-	seen[s] = true
-	out = append(out, s)
+{
+	var s piece
+	for i := 0; i < 2; i++ {
+		s.big[i] = pt{r.big[i].a + da, r.big[i].b + db}
+		s.small[i] = pt{r.small[i].a + da, r.small[i].b + db}
+	}
+	if !w.x.insideLarge(s.big[0]) || !w.x.insideLarge(s.big[1]) {
+		continue
+	}
+	@<Ask whether the upper layer allows this placement@>
+	if s = s.sorted(); !seen[s] {
+		seen[s] = true
+		out = append(out, s)
+	}
 }
 
 @ @<Ask whether the upper layer allows this placement@>=
@@ -602,25 +602,25 @@ func shapeKind(ps []pt) string {
 	loA, hiA, loB, hiB := span(ps)
 	ha, hb := loA+hiA, loB+hiB
 	var got []string
-	for _, t := range shapeMaps {
-		@<Try this map on the shape@>
-	}
+	for _, t := range shapeMaps @<Try this map on the shape@>
 	return strings.Join(got, ", ")
 }
 
 @ @<Try this map on the shape@>=
-if t.sq && hiA-loA != hiB-loB {
-	continue
-}
-ok := true
-for p := range set {
-	if !set[t.f(p, ha, hb)] {
-		ok = false
-		break
+{
+	if t.sq && hiA-loA != hiB-loB {
+		continue
 	}
-}
-if ok {
-	got = append(got, t.name)
+	ok := true
+	for p := range set {
+		if !set[t.f(p, ha, hb)] {
+			ok = false
+			break
+		}
+	}
+	if ok {
+		got = append(got, t.name)
+	}
 }
 
 @ @<Functions@>=
@@ -929,9 +929,7 @@ func cycleModel(x box, want int) string {
 	@<Name the items of the cycle problem@>
 	b.WriteString(strings.Join(prim, " ") + " | " + strings.Join(sec, " ") + "\n")
 	for a := 1; a < 2*x.m; a += 2 {
-		for c := 1; c < 2*x.n; c += 2 {
-			@<Write the options for cell (a,c)@>
-		}
+		for c := 1; c < 2*x.n; c += 2 @<Write the options for cell (a,c)@>
 	}
 	return b.String()
 }
@@ -951,22 +949,24 @@ for a := 2; a < 2*x.m-1; a += 2 {
 prim = append(prim, fmt.Sprintf("%d|N", want))
 
 @ @<Write the options for cell (a,c)@>=
-p := pt{a, c}
-fmt.Fprintf(&b, "c%s v%s:0\n", sq(p), sq(p))
-var nb []pt
-for _, d := range bigSteps {
-	if q := (pt{p.a + d.a, p.b + d.b}); x.insideLarge(q) {
-		nb = append(nb, q)
+{
+	p := pt{a, c}
+	fmt.Fprintf(&b, "c%s v%s:0\n", sq(p), sq(p))
+	var nb []pt
+	for _, d := range bigSteps {
+		if q := (pt{p.a + d.a, p.b + d.b}); x.insideLarge(q) {
+			nb = append(nb, q)
+		}
 	}
-}
-var caps string
-for _, d := range []pt{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}} {
-	q := pt{p.a + d.a, p.b + d.b}
-	if 1 < q.a && q.a < 2*x.m-1 && 1 < q.b && q.b < 2*x.n-1 {
-		caps += " B" + sq(q)
+	var caps string
+	for _, d := range []pt{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}} {
+		q := pt{p.a + d.a, p.b + d.b}
+		if 1 < q.a && q.a < 2*x.m-1 && 1 < q.b && q.b < 2*x.n-1 {
+			caps += " B" + sq(q)
+		}
 	}
+	@<Write one option per choice of two neighbours@>
 }
-@<Write one option per choice of two neighbours@>
 
 @ @<Write one option per choice of two neighbours@>=
 for i := 0; i < len(nb); i++ {
@@ -1163,9 +1163,7 @@ func (w *walk) run(k int) {
 	}
 	d := w.dom[k]
 	step := pt{d[1].a - d[0].a, d[1].b - d[0].b}
-	for _, at := range w.gl[step] {
-		@<Try this attachment on domino k@>
-	}
+	for _, at := range w.gl[step] @<Try this attachment on domino k@>
 }
 
 @ @<Keep the arrangement if the upper layer will do@>=
@@ -1179,26 +1177,28 @@ if w.loose || oneComponent(w.small, smallSteps) {
 }
 
 @ @<Try this attachment on domino k@>=
-if w.used[at.piece] {
-	continue
+{
+	if w.used[at.piece] {
+		continue
+	}
+	s0 := pt{d[0].a + at.small[0].a, d[0].b + at.small[0].b}
+	s1 := pt{d[0].a + at.small[1].a, d[0].b + at.small[1].b}
+	if _, on := w.deg[s0]; on {
+		continue
+	}
+	if _, on := w.deg[s1]; on {
+		continue
+	}
+	added, ok := w.place(s0, s1)
+	if ok && w.promising(k+1) {
+		w.used[at.piece] = true
+		w.sol = append(w.sol, piece{big: d, small: [2]pt{s0, s1}})
+		w.run(k + 1)
+		w.sol = w.sol[:len(w.sol)-1]
+		w.used[at.piece] = false
+	}
+	w.unplace(s0, s1, added)
 }
-s0 := pt{d[0].a + at.small[0].a, d[0].b + at.small[0].b}
-s1 := pt{d[0].a + at.small[1].a, d[0].b + at.small[1].b}
-if _, on := w.deg[s0]; on {
-	continue
-}
-if _, on := w.deg[s1]; on {
-	continue
-}
-added, ok := w.place(s0, s1)
-if ok && w.promising(k+1) {
-	w.used[at.piece] = true
-	w.sol = append(w.sol, piece{big: d, small: [2]pt{s0, s1}})
-	w.run(k + 1)
-	w.sol = w.sol[:len(w.sol)-1]
-	w.used[at.piece] = false
-}
-w.unplace(s0, s1, added)
 
 @ The two small squares of a piece are diagonal neighbours, so the piece brings
 an edge of the upper layer's cycle with it. That edge has to be counted once,
@@ -1437,27 +1437,27 @@ func pinches(sol []piece) bool {
 	for i, p := range ring {
 		pos[p] = i
 	}
-	for i, p := range ring {
-		@<Look for a corner contact from far round the ring@>
-	}
+	for i, p := range ring @<Look for a corner contact from far round the ring@>
 	return false
 }
 
 @ @<Look for a corner contact from far round the ring@>=
-for _, d := range []pt{{2, 2}, {2, -2}} {
-	j, on := pos[pt{p.a + d.a, p.b + d.b}]
-	if !on {
-		continue
-	}
-	gap := i - j
-	if gap < 0 {
-		gap = -gap
-	}
-	if gap > len(ring)-gap {
-		gap = len(ring) - gap
-	}
-	if gap > 2 {
-		return true
+{
+	for _, d := range []pt{{2, 2}, {2, -2}} {
+		j, on := pos[pt{p.a + d.a, p.b + d.b}]
+		if !on {
+			continue
+		}
+		gap := i - j
+		if gap < 0 {
+			gap = -gap
+		}
+		if gap > len(ring)-gap {
+			gap = len(ring) - gap
+		}
+		if gap > 2 {
+			return true
+		}
 	}
 }
 

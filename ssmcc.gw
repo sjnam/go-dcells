@@ -502,11 +502,7 @@ func (m *MCC) coverOrCommit(ii, cur, p int) bool {
 	if ii < m.second {
 		m.setBound(ii, m.bound(ii)-1)
 	}
-	if ii >= m.second || m.bound(ii) == 0 {
-		@<Cover or purify item |ii| outright@>
-	} else {
-		@<Drop option |cur| from item |ii|, which wants more@>
-	}
+	if ii >= m.second || m.bound(ii) == 0 @<Cover or purify item |ii| outright@>@/ else @<Drop option |cur| from item |ii|, which wants more@>
 	return true
 }
 
@@ -516,38 +512,42 @@ carries a color, the options that agree with that color: they are purified,
 not removed. The item itself is then deactivated. (The loop runs downward
 because |removeFromOtherSets| reshuffles the set as it works.)
 @<Cover or purify item |ii| outright@>=
-ss := m.size(ii)
-c := 0
-if ii >= m.second {
-	c = int(m.nd[cur].clr)
-}
-for s := ii + ss - 1; s >= ii; s-- {
-	if s == p {
-		continue
+{
+	ss := m.size(ii)
+	c := 0
+	if ii >= m.second {
+		c = int(m.nd[cur].clr)
 	}
-	optp := int(m.set[s])
-	if c == 0 || int(m.nd[optp].clr) != c {
-		if !m.removeFromOtherSets(optp) {
-			return false
+	for s := ii + ss - 1; s >= ii; s-- {
+		if s == p {
+			continue
+		}
+		optp := int(m.set[s])
+		if c == 0 || int(m.nd[optp].clr) != c {
+			if !m.removeFromOtherSets(optp) {
+				return false
+			}
 		}
 	}
+	m.deactivate(ii)
 }
-m.deactivate(ii)
 
 @ An item that still wants coverings loses just this one option---unless
 that would push its set below |bound-slack|, the minimum it can still hope to
 collect, in which case the branch dies. Dropping the last option of an item
 whose remaining demand is zero simply retires it.
 @<Drop option |cur| from item |ii|, which wants more@>=
-ss := m.size(ii) - 1
-if ss < m.bound(ii)-m.slack(ii) {
-	m.forced = 0
-	return false // ii would be wiped out
-}
-if ss == 0 {
-	m.deactivate(ii)
-} else {
-	@<Swap option |cur| out of slot |p| of item |ii|'s set@>
+{
+	ss := m.size(ii) - 1
+	if ss < m.bound(ii)-m.slack(ii) {
+		m.forced = 0
+		return false // ii would be wiped out
+	}
+	if ss == 0 {
+		m.deactivate(ii)
+	} else {
+		@<Swap option |cur| out of slot |p| of item |ii|'s set@>
+	}
 }
 
 @ Three different passages need the same five lines of sparse-set surgery, so
@@ -678,9 +678,7 @@ podium that a minimizing search keeps, are the same as |XCC|'s.
 @<Visiting a solution@>=
 func (m *MCC) visit(stage int) bool {
 	m.count++
-	if m.minimizing {
-		@<Put the new cover on the podium@>
-	}
+	if m.minimizing @<Put the new cover on the podium@>
 	sol := make([]Option, stage)
 	for k := 0; k < stage; k++ {
 		sol[k] = m.option(int(m.included[k]))
@@ -947,24 +945,24 @@ budget.
 @<Sweep away the options this node can no longer afford@>=
 if m.minimizing {
 	budget := m.podium[0] - m.cost - m.taxDue
-	for ; m.swept < len(m.byNet) && m.byNet[m.swept].net >= budget; m.swept++ {
-		@<Delete option |m.byNet[m.swept]| from the active sets, or give up@>
-	}
+	for ; m.swept < len(m.byNet) && m.byNet[m.swept].net >= budget; m.swept++ @<Delete option |m.byNet[m.swept]| from the active sets, or give up@>
 }
 
 @ @<Delete option |m.byNet[m.swept]| from the active sets, or give up@>=
-for cur := int(m.byNet[m.swept].node); m.nd[cur].itm > 0; cur++ {
-	ii, p := int(m.nd[cur].itm), int(m.nd[cur].loc)
-	if m.pos(ii) >= m.active || p >= ii+m.size(ii) {
-		continue // an inactive item, or one this option has already left
-	}
-	ss := m.size(ii) - 1
-	if ii < m.second && ss < m.bound(ii)-m.slack(ii) {
-		return true // the item can no longer be covered often enough
-	}
-	@<Swap option |cur| out of slot |p| of item |ii|'s set@>
-	if ss == 0 {
-		m.deactivate(ii) // nothing left in its set
+{
+	for cur := int(m.byNet[m.swept].node); m.nd[cur].itm > 0; cur++ {
+		ii, p := int(m.nd[cur].itm), int(m.nd[cur].loc)
+		if m.pos(ii) >= m.active || p >= ii+m.size(ii) {
+			continue // an inactive item, or one this option has already left
+		}
+		ss := m.size(ii) - 1
+		if ii < m.second && ss < m.bound(ii)-m.slack(ii) {
+			return true // the item can no longer be covered often enough
+		}
+		@<Swap option |cur| out of slot |p| of item |ii|'s set@>
+		if ss == 0 {
+			m.deactivate(ii) // nothing left in its set
+		}
 	}
 }
 
@@ -999,18 +997,20 @@ if m.minimizing {
 @ The podium is the heap of \.{ssxcc.gw}: The newcomer replaces the dearest
 cover at the root and sinks past every dearer child.
 @<Put the new cover on the podium@>=
-h, i := m.podium, 0
-for j := 1; j < len(h); j = 2*i + 1 {
-	if j+1 < len(h) && h[j+1] > h[j] {
-		j++ // the dearer child
+{
+	h, i := m.podium, 0
+	for j := 1; j < len(h); j = 2*i + 1 {
+		if j+1 < len(h) && h[j+1] > h[j] {
+			j++ // the dearer child
+		}
+		if h[j] <= m.cost {
+			break
+		}
+		h[i] = h[j]
+		i = j
 	}
-	if h[j] <= m.cost {
-		break
-	}
-	h[i] = h[j]
-	i = j
+	h[i] = m.cost
 }
-h[i] = m.cost
 
 @ Now this engine's four answers to the frame. Walking the live part of the
 matrix means walking the active items, skipping the secondary ones---they
@@ -1083,9 +1083,7 @@ func mustAtoi(s string) int {
 }
 
 func parseItemSpec(tok string, inSecondary bool) (name string, lower, upper int) {
-	if i := strings.IndexByte(tok, '|'); i >= 0 {
-		@<Split the bound prefix from the name@>
-	} else {
+	if i := strings.IndexByte(tok, '|'); i >= 0 @<Split the bound prefix from the name@>@/ else {
 		name, lower, upper = tok, 1, 1
 	}
 	if name == "" {
@@ -1098,23 +1096,25 @@ func parseItemSpec(tok string, inSecondary bool) (name string, lower, upper int)
 }
 
 @ @<Split the bound prefix from the name@>=
-if inSecondary {
-	failf("secondary item cannot have a multiplicity: %q", tok)
+{
+	if inSecondary {
+		failf("secondary item cannot have a multiplicity: %q", tok)
+	}
+	spec, nm := tok[:i], tok[i+1:]
+	if j := strings.IndexByte(spec, ':'); j >= 0 {
+		lower, upper = mustAtoi(spec[:j]), mustAtoi(spec[j+1:])
+	} else {
+		upper = mustAtoi(spec)
+		lower = upper
+	}
+	if upper == 0 {
+		failf("upper bound is zero: %q", tok)
+	}
+	if lower > upper {
+		failf("lower bound exceeds upper bound: %q", tok)
+	}
+	name = nm
 }
-spec, nm := tok[:i], tok[i+1:]
-if j := strings.IndexByte(spec, ':'); j >= 0 {
-	lower, upper = mustAtoi(spec[:j]), mustAtoi(spec[j+1:])
-} else {
-	upper = mustAtoi(spec)
-	lower = upper
-}
-if upper == 0 {
-	failf("upper bound is zero: %q", tok)
-}
-if lower > upper {
-	failf("lower bound exceeds upper bound: %q", tok)
-}
-name = nm
 
 @ Reading the item line differs from the XCC version in one clause: Each
 name arrives through |parseItemSpec|, and its slack ($upper-lower$) and bound
@@ -1184,9 +1184,7 @@ func (m *MCC) readOptions(br *bufio.Reader) {
 func (m *MCC) readOption(buf []byte) {
 	spacer := m.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-		@<Scan one item name and its color@>
-	}
+	for p := skipSpace(buf, 0); buf[p] != 0; @<Scan one item name and its color@>
 
 	if !hasPrimary {
 		@<Unwind the option@>
@@ -1200,29 +1198,31 @@ func (m *MCC) readOption(buf []byte) {
 }
 
 @ @<Scan one item name and its color@>=
-name, next := token(buf, p, true)
-if name == "" {
-	failf("empty item name")
-}
-num, known := m.nameIndex[name]
-if !known {
-	failf("unknown item name: %s", name)
-}
-m.createNode(num, spacer, &hasPrimary)
-if buf[next] == ':' {
-	if num < m.second {
-		failf("primary item must be uncolored: %s", name)
+{
+	name, next := token(buf, p, true)
+	if name == "" {
+		failf("empty item name")
 	}
-	color, ce := token(buf, next+1, false)
-	if color == "" {
-		failf("missing color after %s:", name)
+	num, known := m.nameIndex[name]
+	if !known {
+		failf("unknown item name: %s", name)
 	}
-	m.nd[m.lastNode].clr = int32(m.internColor(color))
-	next = ce
-} else {
-	m.nd[m.lastNode].clr = 0
+	m.createNode(num, spacer, &hasPrimary)
+	if buf[next] == ':' {
+		if num < m.second {
+			failf("primary item must be uncolored: %s", name)
+		}
+		color, ce := token(buf, next+1, false)
+		if color == "" {
+			failf("missing color after %s:", name)
+		}
+		m.nd[m.lastNode].clr = int32(m.internColor(color))
+		next = ce
+	} else {
+		m.nd[m.lastNode].clr = 0
+	}
+	p = skipSpace(buf, next)
 }
-p = skipSpace(buf, next)
 
 @ @<Unwind the option@>=
 for m.lastNode > spacer {

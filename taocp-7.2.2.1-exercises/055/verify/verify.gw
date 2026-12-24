@@ -515,9 +515,7 @@ func reportSets(name string, g [9]string, maxSize int) {
 	full := fromGrid(g)
 	bad, notMinimal := 0, 0
 	completions := map[int]int{}
-	for _, s := range sets {
-		@<Test this set the slow, honest way@>
-	}
+	for _, s := range sets @<Test this set the slow, honest way@>
 	fmt.Printf("  %d minimal sets of at most %d cells\n", len(sets), maxSize)
 	fmt.Printf("  all genuinely unavoidable: %v, all genuinely minimal: %v\n",
 		bad == 0, notMinimal == 0)
@@ -531,25 +529,27 @@ func reportSets(name string, g [9]string, maxSize int) {
 }
 
 @ @<Test this set the slow, honest way@>=
-var p puzzle
-for c := 0; c < 81; c++ {
-	if s.has(c) {
-		p[c] = '.'
-	} else {
-		p[c] = full[c]
+{
+	var p puzzle
+	for c := 0; c < 81; c++ {
+		if s.has(c) {
+			p[c] = '.'
+		} else {
+			p[c] = full[c]
+		}
 	}
-}
-n := p.count(9)
-completions[n]++
-if n < 2 {
-	bad++
-}
-for _, c := range s.cells() {
-	q := p
-	q[c] = full[c]
-	if q.count(2) > 1 {
-		notMinimal++
-		break
+	n := p.count(9)
+	completions[n]++
+	if n < 2 {
+		bad++
+	}
+	for _, c := range s.cells() {
+		q := p
+		q[c] = full[c]
+		if q.count(2) > 1 {
+			notMinimal++
+			break
+		}
 	}
 }
 

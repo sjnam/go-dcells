@@ -92,7 +92,7 @@ func (s *XCCDC) compatible(p int) (opt int, ok bool) {
 //line xccdc.gw:302
 func (s *XCCDC) optOut(opt, act int) bool {
 
-//line xccdc.gw:337
+//line xccdc.gw:335
 	for nn := opt + 1; ; nn++ {
 		ii := int(s.nd[nn].itm)
 		if ii <= 0 {
@@ -103,9 +103,8 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			continue // ii was purified before this branch began
 		}
 		sz := s.size(ii) - 1
-		if sz == 0 && p < s.second {
-
-//line xccdc.gw:362
+		if sz == 0 && p < s.second /*line xccdc.gw:358*/ {
+//line xccdc.gw:359
 			for s.qfront != s.qrear {
 				p := s.qfront
 				s.qfront = int(s.pool[p].r)
@@ -114,9 +113,8 @@ func (s *XCCDC) optOut(opt, act int) bool {
 				s.revertFixits(waiting)
 			}
 			return false
-
-//line xccdc.gw:349
-		}
+		} /*line xccdc.gw:345*/
+//line xccdc.gw:346
 		nnp := int(s.set[ii+sz])
 		s.setSize(ii, sz)
 		s.set[ii+sz], s.set[p] = int32(nn), int32(nnp)
@@ -133,9 +131,8 @@ func (s *XCCDC) optOut(opt, act int) bool {
 		q := int(s.pool[p].r)
 		optp, ii := int(s.pool[p].l), int(s.pool[q].l)
 		pp = int(s.pool[q].r)
-		if optp < 0 {
-
-//line xccdc.gw:987
+		if optp < 0 /*line xccdc.gw:985*/ {
+//line xccdc.gw:986
 			c := -optp - 1
 			if c < s.curAge && ii == int(s.stageStamp[(c+1)>>1]) {
 				hintP, hintQ, cutoff = p, q, c
@@ -144,11 +141,10 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			s.putavail(p) // the hint has gone stale
 			s.putavail(q)
 			continue
+		} /*line xccdc.gw:312*/
+//line xccdc.gw:313
 
-//line xccdc.gw:314
-		}
-
-//line xccdc.gw:397
+//line xccdc.gw:395
 		t, dead := -1, false
 		if a := s.age(optp); a <= s.curAge {
 			jj := int(s.nd[optp+1].itm) // optp's first item, always primary
@@ -160,10 +156,10 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			t, dead = s.curAge, true
 		}
 
-//line xccdc.gw:316
+//line xccdc.gw:314
 		if !dead {
 
-//line xccdc.gw:413
+//line xccdc.gw:411
 			s.pool[p].l = int32(opt)
 			s.pool[q].r = int32(s.fixit(optp))
 			if s.fixit(optp) == 0 {
@@ -175,7 +171,7 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			}
 			s.setFixit(optp, p)
 
-//line xccdc.gw:318
+//line xccdc.gw:316
 			continue
 		}
 		if t < 0 {
@@ -184,7 +180,7 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			continue
 		}
 
-//line xccdc.gw:425
+//line xccdc.gw:423
 		if s.trigHead[t] == 0 {
 			s.trigTail[t] = int32(q)
 		}
@@ -194,7 +190,7 @@ func (s *XCCDC) optOut(opt, act int) bool {
 			tmin = t
 		}
 
-//line xccdc.gw:326
+//line xccdc.gw:324
 	}
 
 //line xccdc.gw:1003
@@ -232,11 +228,11 @@ func (s *XCCDC) optOut(opt, act int) bool {
 	}
 	s.setTrigger(opt, pp)
 
-//line xccdc.gw:328
+//line xccdc.gw:326
 	return true
 }
 
-//line xccdc.gw:374
+//line xccdc.gw:372
 func (s *XCCDC) revertFixits(opt int) {
 	var pp int
 	for p := s.fixit(opt); p != 0; p = pp {
@@ -250,7 +246,7 @@ func (s *XCCDC) revertFixits(opt int) {
 	s.setFixit(opt, 0)
 }
 
-//line xccdc.gw:441
+//line xccdc.gw:439
 func (s *XCCDC) emptyQueue() bool {
 	for s.qfront != s.qrear {
 		p := s.qfront
@@ -263,7 +259,7 @@ func (s *XCCDC) emptyQueue() bool {
 		}
 		s.markItems(opt)
 
-//line xccdc.gw:458
+//line xccdc.gw:456
 		var pp int
 		for p := s.fixit(opt); p != 0; p = pp {
 			q := int(s.pool[p].r)
@@ -273,37 +269,37 @@ func (s *XCCDC) emptyQueue() bool {
 			for c, end := ii, ii+s.size(ii); c < end; c++ {
 				if optp, ok := s.compatible(int(s.set[c])); ok {
 
-//line xccdc.gw:481
+//line xccdc.gw:479
 					s.pool[p].l = int32(opt)
 					s.pool[q].r = int32(s.trigger(optp))
 					s.setTrigger(optp, p)
 
-//line xccdc.gw:467
+//line xccdc.gw:465
 					found = true
 					break
 				}
 			}
 			if !found {
 
-//line xccdc.gw:489
+//line xccdc.gw:487
 				s.setFixit(opt, p)
 				s.revertFixits(opt)
 				if !s.optOut(opt, s.active) {
 					return false
 				}
 
-//line xccdc.gw:473
+//line xccdc.gw:471
 				break
 			}
 		}
 		s.setFixit(opt, 0)
 
-//line xccdc.gw:453
+//line xccdc.gw:451
 	}
 	return true
 }
 
-//line xccdc.gw:503
+//line xccdc.gw:501
 func (s *XCCDC) establishDC() bool {
 	s.curAge = -1
 	s.qfront = s.getavail()
@@ -311,7 +307,7 @@ func (s *XCCDC) establishDC() bool {
 	for opt := 0; opt < s.lastNode; opt += int(s.nd[opt].loc) + 1 {
 		s.markItems(opt)
 
-//line xccdc.gw:519
+//line xccdc.gw:517
 		for k := 0; k < s.osecond; k++ {
 			ii := int(s.item[k])
 			if s.mark(ii) == s.compatStamp {
@@ -325,12 +321,12 @@ func (s *XCCDC) establishDC() bool {
 					s.pool[p].r = int32(q)
 					s.pool[q].l = int32(ii)
 
-//line xccdc.gw:481
+//line xccdc.gw:479
 					s.pool[p].l = int32(opt)
 					s.pool[q].r = int32(s.trigger(optp))
 					s.setTrigger(optp, p)
 
-//line xccdc.gw:532
+//line xccdc.gw:530
 					found = true
 					break
 				}
@@ -343,38 +339,38 @@ func (s *XCCDC) establishDC() bool {
 			}
 		}
 
-//line xccdc.gw:510
+//line xccdc.gw:508
 	}
 	return s.emptyQueue()
 }
 
-//line xccdc.gw:617
+//line xccdc.gw:615
 const (
 	dcExtra     = 5       // set entries reserved below each item's base
 	dcIprop     = 5       // input-phase slot spacing
 	infiniteAge = 1 << 29 // an age no purged option can have
 	maxStamp    = 1<<31 - 1
 
-//line xccdc.gw:622
+//line xccdc.gw:620
 )
 
 type dcnode struct {
 	itm, loc, clr, xtra int32 // itm and clr are fixed after input; loc dances
 }
 
-//line xccdc.gw:650
+//line xccdc.gw:648
 type XCCDC struct {
 
 //line xccdc.gw:95
 	Debug         bool          // print input summary and final stats to stderr
 	PulseInterval time.Duration // if positive, offer periodic Heartbeat strings
 
-//line xccdc.gw:652
+//line xccdc.gw:650
 	ctx context.Context
 
-//line xccdc.gw:654
+//line xccdc.gw:652
 
-//line xccdc.gw:663
+//line xccdc.gw:661
 	nd       []dcnode
 	lastNode int
 	item     []int32
@@ -388,7 +384,7 @@ type XCCDC struct {
 	baditem  int
 	osecond  int
 
-//line xccdc.gw:655
+//line xccdc.gw:653
 
 //line xccdc.gw:102
 	names      []string // interned item names, by item number (1-based)
@@ -396,9 +392,9 @@ type XCCDC struct {
 	colorNames []string // interned colors, by id (1-based; 0 means "no color")
 	colorIndex map[string]int
 
-//line xccdc.gw:656
+//line xccdc.gw:654
 
-//line xccdc.gw:682
+//line xccdc.gw:680
 	pool         []twoints // info in .l, link in .r; cell 0 heads the free list
 	poolptr      int
 	qfront       int
@@ -409,16 +405,16 @@ type XCCDC struct {
 	curStamp     int32
 	biggestStamp int32
 
-//line xccdc.gw:657
+//line xccdc.gw:655
 
-//line xccdc.gw:698
+//line xccdc.gw:696
 	chosen     []int32
 	stageStamp []int32
 	savestack  []twoints
 	saveptr    int
 	curAge     int
 
-//line xccdc.gw:658
+//line xccdc.gw:656
 
 //line xccdc.gw:111
 	updates uint64
@@ -427,17 +423,17 @@ type XCCDC struct {
 	options uint64
 	count   uint64
 
-//line xccdc.gw:659
+//line xccdc.gw:657
 
 //line xccdc.gw:118
 	solStream chan []Option
 	heartbeat chan string
 	pulse     *time.Ticker
 
-//line xccdc.gw:660
+//line xccdc.gw:658
 }
 
-//line xccdc.gw:712
+//line xccdc.gw:710
 func NewXCCDC() *XCCDC {
 	return &XCCDC{
 		second:     secondUnset,
@@ -462,42 +458,42 @@ func (s *XCCDC) WithContext(ctx context.Context) *XCCDC {
 
 func (s *XCCDC) Updates() uint64 { return s.updates }
 
-//line xccdc.gw:735
+//line xccdc.gw:733
 func (s *XCCDC) Nodes() uint64 { return s.nodes }
 
-//line xccdc.gw:736
+//line xccdc.gw:734
 func (s *XCCDC) Purges() uint64 { return s.purges }
 
-//line xccdc.gw:742
+//line xccdc.gw:740
 func (s *XCCDC) size(x int) int { return int(s.set[x-1]) }
 
-//line xccdc.gw:743
+//line xccdc.gw:741
 func (s *XCCDC) pos(x int) int { return int(s.set[x-2]) }
 
-//line xccdc.gw:744
+//line xccdc.gw:742
 func (s *XCCDC) itemNo(x int) int { return int(s.set[x-3]) }
 
-//line xccdc.gw:745
+//line xccdc.gw:743
 func (s *XCCDC) mark(x int) int { return int(s.set[x-4]) }
 
-//line xccdc.gw:746
+//line xccdc.gw:744
 func (s *XCCDC) match(x int) int { return int(s.set[x-5]) }
 
 func (s *XCCDC) setSize(x, v int) { s.set[x-1] = int32(v) }
 
-//line xccdc.gw:749
+//line xccdc.gw:747
 func (s *XCCDC) setPos(x, v int) { s.set[x-2] = int32(v) }
 
-//line xccdc.gw:750
+//line xccdc.gw:748
 func (s *XCCDC) setItemNo(x, v int) { s.set[x-3] = int32(v) }
 
-//line xccdc.gw:751
+//line xccdc.gw:749
 func (s *XCCDC) setMark(x, v int) { s.set[x-4] = int32(v) }
 
-//line xccdc.gw:752
+//line xccdc.gw:750
 func (s *XCCDC) setMatch(x, v int) { s.set[x-5] = int32(v) }
 
-//line xccdc.gw:760
+//line xccdc.gw:758
 func (s *XCCDC) internName(name string) (num int, ok bool) {
 	if _, dup := s.nameIndex[name]; dup {
 		return 0, false
@@ -518,7 +514,7 @@ func (s *XCCDC) internColor(name string) int {
 	return id
 }
 
-//line xccdc.gw:787
+//line xccdc.gw:785
 func (s *XCCDC) Dance(rd io.Reader) *Result {
 	s.inputMatrix(rd)
 	s.solStream = make(chan []Option)
@@ -528,25 +524,25 @@ func (s *XCCDC) Dance(rd io.Reader) *Result {
 		defer close(s.solStream)
 		defer close(s.heartbeat)
 
-//line xccdc.gw:796
+//line xccdc.gw:794
 
-//line xccdc.gw:825
+//line xccdc.gw:823
 		if s.Debug {
 			fmt.Fprintf(os.Stderr,
 				"(%d options, %d+%d items, %d entries successfully read)\n",
 				s.options, s.osecond, s.itemlen-s.osecond, s.lastNode)
 		}
 
-//line xccdc.gw:797
+//line xccdc.gw:795
 		if s.PulseInterval > 0 {
 			s.pulse = time.NewTicker(s.PulseInterval)
 			defer s.pulse.Stop()
 		}
 
-//line xccdc.gw:813
+//line xccdc.gw:811
 		if s.baditem == 0 && s.establishDC() {
 
-//line xccdc.gw:548
+//line xccdc.gw:546
 			for opt := 0; opt < s.lastNode; opt += int(s.nd[opt].loc) + 1 {
 				if s.age(opt) < 0 {
 					continue
@@ -570,21 +566,21 @@ func (s *XCCDC) Dance(rd io.Reader) *Result {
 				}
 			}
 
-//line xccdc.gw:815
+//line xccdc.gw:813
 
-//line xccdc.gw:832
+//line xccdc.gw:830
 			if s.Debug {
 				fmt.Fprintf(os.Stderr, "Domain consistency purged %d of %d options.\n",
 					s.purges, s.options)
 			}
 
-//line xccdc.gw:816
+//line xccdc.gw:814
 			s.search(0)
 		}
 
-//line xccdc.gw:802
+//line xccdc.gw:800
 
-//line xccdc.gw:838
+//line xccdc.gw:836
 		if s.Debug {
 			plural := "s"
 			if s.count == 1 {
@@ -595,16 +591,16 @@ func (s *XCCDC) Dance(rd io.Reader) *Result {
 				s.count, plural, s.updates, s.nodes, s.purges)
 		}
 
-//line xccdc.gw:803
+//line xccdc.gw:801
 	}()
 
 	return &Result{Solutions: s.solStream, Heartbeat: s.heartbeat}
 }
 
-//line xccdc.gw:858
+//line xccdc.gw:856
 func (s *XCCDC) search(stage int) bool {
 
-//line xccdc.gw:894
+//line xccdc.gw:892
 	s.stageStamp = ensure(s.stageStamp, stage+1)
 	s.trigHead = ensure(s.trigHead, 2*stage+2)
 	s.trigTail = ensure(s.trigTail, 2*stage+2)
@@ -634,10 +630,10 @@ func (s *XCCDC) search(stage int) bool {
 	}
 	s.curStamp = s.biggestStamp
 
-//line xccdc.gw:898
+//line xccdc.gw:896
 	s.stageStamp[stage] = s.curStamp
 
-//line xccdc.gw:860
+//line xccdc.gw:858
 	mark := s.saveptr
 	for {
 		s.nodes++
@@ -659,7 +655,7 @@ func (s *XCCDC) search(stage int) bool {
 			s.saveSizes()
 		}
 
-//line xccdc.gw:905
+//line xccdc.gw:903
 		s.curAge = stage + stage + 1
 		if s.includeOption(opt) && s.emptyQueue() {
 			if !s.search(stage + 1) {
@@ -667,23 +663,23 @@ func (s *XCCDC) search(stage int) bool {
 			}
 		}
 
-//line xccdc.gw:881
+//line xccdc.gw:879
 		if t == 1 {
 			return true // the choice was forced; there is no alternative
 		}
 
-//line xccdc.gw:918
+//line xccdc.gw:916
 		s.restoreSizes(mark)
 		s.curAge = stage + stage
 		if !s.purgeOption(opt, s.active) || !s.emptyQueue() {
 			return true
 		}
 
-//line xccdc.gw:885
+//line xccdc.gw:883
 	}
 }
 
-//line xccdc.gw:931
+//line xccdc.gw:929
 func (s *XCCDC) chooseItem() (best, score int) {
 	score = infSize
 	for k := 0; score > 1 && k < s.active; k++ {
@@ -705,7 +701,7 @@ func (s *XCCDC) chooseItem() (best, score int) {
 func (s *XCCDC) includeOption(node int) bool {
 	opt := s.optionOf(node)
 
-//line xccdc.gw:1104
+//line xccdc.gw:1100
 	p := s.active
 	s.oactive = s.active
 	for q := opt + 1; s.nd[q].itm > 0; q++ {
@@ -729,9 +725,8 @@ func (s *XCCDC) includeOption(node int) bool {
 	for k := s.active; k < s.oactive; k++ {
 		x := int(s.item[k])
 		end := x + s.size(x) - 1
-		if x >= s.second && s.match(x) != 0 {
-
-//line xccdc.gw:1127
+		if x >= s.second && s.match(x) != 0 /*line xccdc.gw:1123*/ {
+//line xccdc.gw:1124
 			c := s.match(x)
 			for ; end >= x; end-- {
 				optp := int(s.set[end])
@@ -739,20 +734,16 @@ func (s *XCCDC) includeOption(node int) bool {
 					return false
 				}
 			}
-
-//line xccdc.gw:1091
-		} else {
-
-//line xccdc.gw:1136
+		} else /*line xccdc.gw:1089*/ /*line xccdc.gw:1134*/ {
+//line xccdc.gw:1135
 			for ; end >= x; end-- {
 				optp := s.optionOf(int(s.set[end]))
 				if optp != opt && !s.optOut(optp, s.oactive) {
 					return false
 				}
 			}
-
-//line xccdc.gw:1093
-		}
+		} /*line xccdc.gw:1089*/
+//line xccdc.gw:1090
 	}
 
 //line xccdc.gw:1151
@@ -764,7 +755,7 @@ func (s *XCCDC) includeOption(node int) bool {
 	}
 	s.setAge(opt, s.curAge)
 
-//line xccdc.gw:1096
+//line xccdc.gw:1092
 	return true
 }
 
@@ -913,9 +904,8 @@ func (s *XCCDC) readOptions(br *bufio.Reader) {
 func (s *XCCDC) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-
-//line xccdc.gw:1374
+	for p := skipSpace(buf, 0); buf[p] != 0; /*line xccdc.gw:1372*/ {
+//line xccdc.gw:1373
 		name, next := token(buf, p, true)
 		if name == "" {
 			failf("empty item name")
@@ -937,10 +927,9 @@ func (s *XCCDC) readOption(buf []byte) {
 			next = ce
 		}
 		p = skipSpace(buf, next)
+	} /*line xccdc.gw:1355*/
 
 //line xccdc.gw:1357
-	}
-
 	if !hasPrimary {
 
 //line xccdc.gw:1400
@@ -951,7 +940,7 @@ func (s *XCCDC) readOption(buf []byte) {
 			s.lastNode--
 		}
 
-//line xccdc.gw:1361
+//line xccdc.gw:1359
 		return
 	}
 	s.nd[spacer].loc = int32(s.lastNode - spacer)

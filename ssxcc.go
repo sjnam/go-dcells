@@ -27,10 +27,10 @@ type XCC struct {
 	Debug         bool          // print input summary and final stats to stderr
 	PulseInterval time.Duration // if positive, offer periodic Heartbeat strings
 
-//line ssxcc.gw:720
+//line ssxcc.gw:718
 	Bound func(Frame) int // lower bound on the cost still to come; may be nil
 
-//line ssxcc.gw:725
+//line ssxcc.gw:723
 	Best int // with Minimize, how many of the cheapest covers to hunt for
 
 //line ssxcc.gw:167
@@ -76,7 +76,7 @@ type XCC struct {
 
 //line ssxcc.gw:173
 
-//line ssxcc.gw:739
+//line ssxcc.gw:737
 	minimizing bool
 	optNo      []int32     // by node: the option that the node belongs to
 	optCost    []int64     // by option number: the price the caller put on it
@@ -231,7 +231,7 @@ func (s *XCC) search(level int) bool {
 	}
 	s.tick()
 
-//line ssxcc.gw:891
+//line ssxcc.gw:889
 	if s.minimizing {
 		rest := s.taxDue
 		if s.Bound != nil {
@@ -252,9 +252,8 @@ func (s *XCC) search(level int) bool {
 		if level > 0 {
 			p = int(s.sweptAt[level-1])
 		}
-		for ; p < len(s.byNet) && s.byNet[p].net >= budget; p++ {
-
-//line ssxcc.gw:993
+		for ; p < len(s.byNet) && s.byNet[p].net >= budget; p++ /*line ssxcc.gw:991*/ {
+//line ssxcc.gw:992
 			for nn := int(s.byNet[p].node); s.nd[nn].itm > 0; nn++ {
 				u, v := int(s.nd[nn].itm), int(s.nd[nn].loc)
 				if s.pos(u) >= s.active || v >= u+s.size(u) {
@@ -271,9 +270,8 @@ func (s *XCC) search(level int) bool {
 				s.nd[nn].loc, s.nd[nnp].loc = int32(u+ss), int32(v)
 				s.updates++
 			}
-
-//line ssxcc.gw:980
-		}
+		} /*line ssxcc.gw:978*/
+//line ssxcc.gw:979
 		s.sweptAt = ensure(s.sweptAt, level+1)
 		s.sweptAt[level] = int32(p)
 	}
@@ -294,7 +292,7 @@ func (s *XCC) search(level int) bool {
 		opt := int(s.set[c])
 		s.choice[level] = int32(opt)
 
-//line ssxcc.gw:907
+//line ssxcc.gw:905
 		price, tax := int64(0), int64(0)
 		if s.minimizing {
 			o := s.optNo[opt]
@@ -491,9 +489,8 @@ func (s *XCC) restoreSizes(level int) {
 //line ssxcc.gw:612
 func (s *XCC) visit(level int) bool {
 	s.count++
-	if s.minimizing {
-
-//line ssxcc.gw:918
+	if s.minimizing /*line ssxcc.gw:916*/ {
+//line ssxcc.gw:917
 		h, i := s.podium, 0
 		for j := 1; j < len(h); j = 2*i + 1 {
 			if j+1 < len(h) && h[j+1] > h[j] {
@@ -506,9 +503,8 @@ func (s *XCC) visit(level int) bool {
 			i = j
 		}
 		h[i] = s.cost
-
-//line ssxcc.gw:616
-	}
+	} /*line ssxcc.gw:614*/
+//line ssxcc.gw:615
 	sol := make([]Option, level)
 	for k := 0; k < level; k++ {
 		sol[k] = s.option(int(s.choice[k]))
@@ -521,7 +517,7 @@ func (s *XCC) visit(level int) bool {
 	}
 }
 
-//line ssxcc.gw:633
+//line ssxcc.gw:631
 func (s *XCC) tick() {
 	if s.pulse == nil {
 		return
@@ -536,7 +532,7 @@ func (s *XCC) tick() {
 	}
 }
 
-//line ssxcc.gw:653
+//line ssxcc.gw:651
 func (s *XCC) option(p int) Option {
 	for s.nd[p-1].itm > 0 {
 		p-- // move to the option's first node
@@ -552,11 +548,11 @@ func (s *XCC) option(p int) Option {
 	return opt
 }
 
-//line ssxcc.gw:773
+//line ssxcc.gw:771
 func (s *XCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 	s.inputMatrix(rd)
 
-//line ssxcc.gw:788
+//line ssxcc.gw:786
 	s.optNo = make([]int32, s.lastNode+1)
 	s.optCost = make([]int64, int(s.options)+1)
 	o := int32(0)
@@ -571,16 +567,16 @@ func (s *XCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 		s.optNo[k] = o
 	}
 
-//line ssxcc.gw:808
+//line ssxcc.gw:806
 	s.itemBase = make([]int32, s.itemlen+1)
 	for k := 0; k < s.itemlen; k++ {
 		base := int(s.item[k])
 		s.itemBase[s.itemNo(base)] = int32(base)
 	}
 
-//line ssxcc.gw:776
+//line ssxcc.gw:774
 
-//line ssxcc.gw:841
+//line ssxcc.gw:839
 	s.optTax = make([]int64, len(s.optCost))
 	s.taxDue = 0
 	for k := 0; k < s.active; k++ {
@@ -589,21 +585,21 @@ func (s *XCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 			continue // a secondary item pays no tax; nor does one without options
 		}
 
-//line ssxcc.gw:857
+//line ssxcc.gw:855
 		t := infCost
 		for c := x; c < x+s.size(x); c++ {
 			o := s.optNo[int(s.set[c])]
 			t = min(t, s.optCost[o]-s.optTax[o])
 		}
 
-//line ssxcc.gw:849
+//line ssxcc.gw:847
 		for c := x; c < x+s.size(x); c++ {
 			s.optTax[s.optNo[int(s.set[c])]] += t
 		}
 		s.taxDue += t
 	}
 
-//line ssxcc.gw:777
+//line ssxcc.gw:775
 
 //line ssxcc.gw:1015
 	s.byNet = s.byNet[:0]
@@ -618,15 +614,15 @@ func (s *XCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 		return cmp.Compare(b.net, a.net)
 	})
 
-//line ssxcc.gw:778
+//line ssxcc.gw:776
 
-//line ssxcc.gw:866
+//line ssxcc.gw:864
 	s.podium = make([]int64, max(s.Best, 1))
 	for i := range s.podium {
 		s.podium[i] = infCost
 	}
 
-//line ssxcc.gw:779
+//line ssxcc.gw:777
 	s.minimizing = true
 
 //line ssxcc.gw:284
@@ -673,7 +669,7 @@ func (s *XCC) Minimize(rd io.Reader, cost func(o int, opt Option) int) *Result {
 
 	return &Result{Solutions: s.solStream, Heartbeat: s.heartbeat}
 
-//line ssxcc.gw:781
+//line ssxcc.gw:779
 }
 
 //line ssxcc.gw:1062
@@ -773,9 +769,8 @@ func (s *XCC) readOptions(br *bufio.Reader) {
 func (s *XCC) readOption(buf []byte) {
 	spacer := s.lastNode
 	hasPrimary := false
-	for p := skipSpace(buf, 0); buf[p] != 0; {
-
-//line ssxcc.gw:1200
+	for p := skipSpace(buf, 0); buf[p] != 0; /*line ssxcc.gw:1198*/ {
+//line ssxcc.gw:1199
 		name, next := token(buf, p, true)
 		if name == "" {
 			failf("empty item name")
@@ -799,10 +794,9 @@ func (s *XCC) readOption(buf []byte) {
 			s.nd[s.lastNode].clr = 0
 		}
 		p = skipSpace(buf, next)
+	} /*line ssxcc.gw:1183*/
 
 //line ssxcc.gw:1185
-	}
-
 	if !hasPrimary {
 
 //line ssxcc.gw:1227
@@ -813,7 +807,7 @@ func (s *XCC) readOption(buf []byte) {
 			s.lastNode--
 		}
 
-//line ssxcc.gw:1189
+//line ssxcc.gw:1187
 		return
 	}
 	s.nd[spacer].loc = int32(s.lastNode - spacer)

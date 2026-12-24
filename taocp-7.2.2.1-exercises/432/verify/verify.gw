@@ -50,30 +50,14 @@ mode := flag.String("mode", "all",
 flag.Parse()
 
 @ @<Do what the mode asks@>=
-if *mode == "fill" || *mode == "all" {
-	@<Count the fillings and the sum sequences@>
-}
-if *mode == "rgs" || *mode == "all" {
-	@<List the restricted growth strings@>
-}
-if *mode == "classes" || *mode == "all" {
-	@<Sort the puzzles into equivalence classes@>
-}
-if *mode == "forced" || *mode == "all" {
-	@<Count forced moves and magic blocks@>
-}
-if *mode == "knuth" || *mode == "all" {
-	@<Count forced moves with Knuth's tables@>
-}
-if *mode == "list" {
-	@<Print the puzzles with no forced move, in Knuth's notation@>
-}
-if *mode == "cover" || *mode == "all" {
-	@<Solve some kakuro with answer 430(d)'s construction@>
-}
-if *mode == "hard" || *mode == "all" {
-	@<Look at the puzzle that cannot exist@>
-}
+if *mode == "fill" || *mode == "all" @<Count the fillings and the sum sequences@>
+if *mode == "rgs" || *mode == "all" @<List the restricted growth strings@>
+if *mode == "classes" || *mode == "all" @<Sort the puzzles into equivalence classes@>
+if *mode == "forced" || *mode == "all" @<Count forced moves and magic blocks@>
+if *mode == "knuth" || *mode == "all" @<Count forced moves with Knuth's tables@>
+if *mode == "list" @<Print the puzzles with no forced move, in Knuth's notation@>
+if *mode == "cover" || *mode == "all" @<Solve some kakuro with answer 430(d)'s construction@>
+if *mode == "hard" || *mode == "all" @<Look at the puzzle that cannot exist@>
 
 @* The two diagrams.
 A diagram is nothing but its blocks: which cells lie in each horizontal block
@@ -200,24 +184,26 @@ come out exactly as answer 432 says: 1432872 fillings for (a), of which 78690
 sum sequences occur once and no more, and 43038576 for (b), of which 6840 do.
 
 @<Count the fillings and the sum sequences@>=
-a, b, _ := shapes()
-for _, s := range []shape{a, b} {
-	total := 0
-	seen := map[int]int{}
-	s.fill(func(d []int) {
-		total++
-		seen[code(s.sums(d))]++
-	})
-	once := 0
-	for _, n := range seen {
-		if n == 1 {
-			once++
+{
+	a, b, _ := shapes()
+	for _, s := range []shape{a, b} {
+		total := 0
+		seen := map[int]int{}
+		s.fill(func(d []int) {
+			total++
+			seen[code(s.sums(d))]++
+		})
+		once := 0
+		for _, n := range seen {
+			if n == 1 {
+				once++
+			}
 		}
+		fmt.Printf("%d cells: %d fillings, %d distinct sum sequences,"+
+			" %d of them unique (%.3f%%)\n",
+			s.n, total, len(seen), once, 100*float64(once)/float64(total))
+		@<Break the fillings down by how many digits they use@>
 	}
-	fmt.Printf("%d cells: %d fillings, %d distinct sum sequences,"+
-		" %d of them unique (%.3f%%)\n",
-		s.n, total, len(seen), once, 100*float64(once)/float64(total))
-	@<Break the fillings down by how many digits they use@>
 }
 
 @ Answer 432 does the counting by patterns rather than by digits: a filling is
@@ -267,20 +253,22 @@ in one block they must differ, so `343' and `344' are out and that list holds
 seven strings. There are eight: `231' is missing.
 
 @<List the restricted growth strings@>=
-a, _, _ := shapes()
-@<Grow every restricted growth string of diagram (a)@>
-fmt.Printf("diagram (a): %d patterns", len(pat))
-byMax := map[int]int{}
-for _, p := range pat {
-	byMax[p[maxAt(p)]]++
-}
-for k := 2; k <= 7; k++ {
-	if byMax[k] > 0 {
-		fmt.Printf("  %d:%d", k, byMax[k])
+{
+	a, _, _ := shapes()
+	@<Grow every restricted growth string of diagram (a)@>
+	fmt.Printf("diagram (a): %d patterns", len(pat))
+	byMax := map[int]int{}
+	for _, p := range pat {
+		byMax[p[maxAt(p)]]++
 	}
+	for k := 2; k <= 7; k++ {
+		if byMax[k] > 0 {
+			fmt.Printf("  %d:%d", k, byMax[k])
+		}
+	}
+	fmt.Println()
+	@<Report the second rows that can occur@>
 }
-fmt.Println()
-@<Report the second rows that can occur@>
 
 @ A pattern is built cell by cell: a cell may join any class already used, so
 long as no cell of its two blocks is in that class, or start the next new one.
@@ -502,21 +490,23 @@ symmetries and 190 of which have two, and that diagram (b) has 49, of which
 three are symmetric. All of that comes out, and so do the names it gives.
 
 @<Sort the puzzles into equivalence classes@>=
-a, b, _ := shapes()
-for _, s := range []shape{a, b} {
-	reps, stab := s.classify()
-	byStab := map[int]int{}
-	for _, m := range stab {
-		byStab[m]++
-	}
-	fmt.Printf("%d cells: %d equivalence classes\n", s.n, len(reps))
-	for m := 1; m <= 144; m++ {
-		if byStab[m] > 0 {
-			fmt.Printf("   %5d with %d symmetr%s\n", byStab[m], m,
-				map[bool]string{true: "y", false: "ies"}[m == 1])
+{
+	a, b, _ := shapes()
+	for _, s := range []shape{a, b} {
+		reps, stab := s.classify()
+		byStab := map[int]int{}
+		for _, m := range stab {
+			byStab[m]++
 		}
+		fmt.Printf("%d cells: %d equivalence classes\n", s.n, len(reps))
+		for m := 1; m <= 144; m++ {
+			if byStab[m] > 0 {
+				fmt.Printf("   %5d with %d symmetr%s\n", byStab[m], m,
+					map[bool]string{true: "y", false: "ies"}[m == 1])
+			}
+		}
+		@<Name the symmetric puzzles, when there are few enough to name@>
 	}
-	@<Name the symmetric puzzles, when there are few enough to name@>
 }
 
 @* Forced moves and magic blocks.
@@ -630,38 +620,40 @@ block and so the forced move in its lower right corner can only be a naked
 single. But one example suggests a definition; it does not settle one.
 
 @<Count forced moves and magic blocks@>=
-a, b, _ := shapes()
-for _, v := range [][]int{{5, 19, 6, 6, 10, 14}, {4, 15, 12, 12, 15, 4},
-	{4, 15, 16, 12, 15, 8}} {
-	m, g := a.forced(v)
-	fmt.Printf("%s: %d forced move(s), %d magic block(s)\n", show(v), m, g)
-}
-for _, s := range []shape{a, b} {
-	reps, stab := s.classify()
-	none, noneNoMagic, noNaked := 0, 0, 0
-	rootFree, rootFreeNoMagic := 0, 0
-	for i, v := range reps {
-		if stab[i] != 1 {
-			continue
-		}
-		m, g := s.forced(v)
-		if m == 0 {
-			none++
-			if g == 0 {
-				noneNoMagic++
-			}
-		}
-		if s.naked(v) == 0 {
-			noNaked++
-		}
-		@<Count the asymmetric puzzles with no one-option item at the root@>
+{
+	a, b, _ := shapes()
+	for _, v := range [][]int{{5, 19, 6, 6, 10, 14}, {4, 15, 12, 12, 15, 4},
+		{4, 15, 16, 12, 15, 8}} {
+		m, g := a.forced(v)
+		fmt.Printf("%s: %d forced move(s), %d magic block(s)\n", show(v), m, g)
 	}
-	fmt.Printf("%d cells: of the asymmetric puzzles, %d have no forced move,"+
-		" %d of those no magic block; %d have no naked single\n",
-		s.n, none, noneNoMagic, noNaked)
-	fmt.Printf("    %d have no item with a single option at the root of"+
-		" answer 430(d)'s problem, %d of those no magic block\n",
-		rootFree, rootFreeNoMagic)
+	for _, s := range []shape{a, b} {
+		reps, stab := s.classify()
+		none, noneNoMagic, noNaked := 0, 0, 0
+		rootFree, rootFreeNoMagic := 0, 0
+		for i, v := range reps {
+			if stab[i] != 1 {
+				continue
+			}
+			m, g := s.forced(v)
+			if m == 0 {
+				none++
+				if g == 0 {
+					noneNoMagic++
+				}
+			}
+			if s.naked(v) == 0 {
+				noNaked++
+			}
+			@<Count the asymmetric puzzles with no one-option item at the root@>
+		}
+		fmt.Printf("%d cells: of the asymmetric puzzles, %d have no forced move,"+
+			" %d of those no magic block; %d have no naked single\n",
+			s.n, none, noneNoMagic, noNaked)
+		fmt.Printf("    %d have no item with a single option at the root of"+
+			" answer 430(d)'s problem, %d of those no magic block\n",
+			rootFree, rootFreeNoMagic)
+	}
 }
 
 @ A naked single needs nothing but the two clues through a cell, which will
@@ -805,24 +797,26 @@ two, 46 with three and none with four, as his letter says, and they give two
 forced moves, not four, to each of the easy puzzles the answer names.
 
 @<Count forced moves with Knuth's tables@>=
-a, _, _ := shapes()
-reps, stab := a.classify()
-@<Find the pairs that Knuth's tables leave out@>
-for _, t := range []struct {
-	name string
-	tab  pairTable
-}{{"Knuth's tables", knuth}, {"the completed tables", full}} {
-	none, noneNoMagic, hid, nak := 0, 0, 0, 0
-	byCount := map[int]int{}
-	for i, v := range reps {
-		m := a.tableForced(v, t.tab)
-		byCount[m]++
-		if stab[i] != 1 || m > 0 {
-			continue
+{
+	a, _, _ := shapes()
+	reps, stab := a.classify()
+	@<Find the pairs that Knuth's tables leave out@>
+	for _, t := range []struct {
+		name string
+		tab  pairTable
+	}{{"Knuth's tables", knuth}, {"the completed tables", full}} {
+		none, noneNoMagic, hid, nak := 0, 0, 0, 0
+		byCount := map[int]int{}
+		for i, v := range reps {
+			m := a.tableForced(v, t.tab)
+			byCount[m]++
+			if stab[i] != 1 || m > 0 {
+				continue
+			}
+			@<Tally a puzzle with no forced move under table |t|@>
 		}
-		@<Tally a puzzle with no forced move under table |t|@>
+		@<Report what table |t| gives@>
 	}
-	@<Report what table |t| gives@>
 }
 
 @ @<Tally a puzzle with no forced move under table |t|@>=
@@ -909,24 +903,26 @@ the output sorted is his list. A puzzle that does have a naked or a hidden
 single is marked with which.
 
 @<Print the puzzles with no forced move, in Knuth's notation@>=
-a, _, _ := shapes()
-reps, stab := a.classify()
-var lines []string
-for i, v := range reps {
-	if stab[i] != 1 || a.tableForced(v, knuth) > 0 {
-		continue
+{
+	a, _, _ := shapes()
+	reps, stab := a.classify()
+	var lines []string
+	for i, v := range reps {
+		if stab[i] != 1 || a.tableForced(v, knuth) > 0 {
+			continue
+		}
+		l := ""
+		for _, x := range v {
+			l += string("0123456789abcdefghijklmno"[x])
+		}
+		if f, _ := a.forced(v); f > 0 {
+			l += map[bool]string{true: " naked", false: " hidden"}[a.naked(v) > 0]
+		}
+		lines = append(lines, l)
 	}
-	l := ""
-	for _, x := range v {
-		l += string("0123456789abcdefghijklmno"[x])
-	}
-	if f, _ := a.forced(v); f > 0 {
-		l += map[bool]string{true: " naked", false: " hidden"}[a.naked(v) > 0]
-	}
-	lines = append(lines, l)
+	sort.Strings(lines)
+	fmt.Println(strings.Join(lines, "\n"))
 }
-sort.Strings(lines)
-fmt.Println(strings.Join(lines, "\n"))
 
 @* Answer 430(d)'s exact cover problem.
 Answer 432 measures difficulty by the size of Algorithm C's search tree,
@@ -1075,20 +1071,22 @@ corner must be 5; the generalized kakuro of 430(c), where the blocks are given
 lists of combinations rather than sums, must have 7 9 8 down the middle.
 
 @<Solve some kakuro with answer 430(d)'s construction@>=
-a, _, _ := shapes()
-mini := []int{5, 19, 6, 6, 10, 14}
-X, Y := a.combsFor(mini)
-n, d, nodes := a.solve(X, Y)
-fmt.Printf("%s: %d solution %v, lower right %d, %d nodes\n",
-	show(mini), n, d, d[a.n-1], nodes)
-two := [][]int{{1, 3}, {3, 5}, {5, 7}}
-three := [][]int{{1, 3, 5}, {1, 7, 9}, {2, 4, 6}, {6, 8, 9}, {7, 8, 9}}
-even := [][]int{{2, 4}, {4, 6}, {6, 8}}
-gx := [][][]int{two, three, even}
-n, d, nodes = a.solve(gx, gx)
-fmt.Printf("exercise 430(c): %d solution %v, middle row %d %d %d, %d nodes\n",
-	n, d, d[2], d[3], d[4], nodes)
-@<Try the four by four of the closing note@>
+{
+	a, _, _ := shapes()
+	mini := []int{5, 19, 6, 6, 10, 14}
+	X, Y := a.combsFor(mini)
+	n, d, nodes := a.solve(X, Y)
+	fmt.Printf("%s: %d solution %v, lower right %d, %d nodes\n",
+		show(mini), n, d, d[a.n-1], nodes)
+	two := [][]int{{1, 3}, {3, 5}, {5, 7}}
+	three := [][]int{{1, 3, 5}, {1, 7, 9}, {2, 4, 6}, {6, 8, 9}, {7, 8, 9}}
+	even := [][]int{{2, 4}, {4, 6}, {6, 8}}
+	gx := [][][]int{two, three, even}
+	n, d, nodes = a.solve(gx, gx)
+	fmt.Printf("exercise 430(c): %d solution %v, middle row %d %d %d, %d nodes\n",
+		n, d, d[2], d[3], d[4], nodes)
+	@<Try the four by four of the closing note@>
+}
 
 @ The note that closes answer 432 says that a kakuro whose blanks make a
 $4\times4$ grid is very hard to come by, and that 11 15 23 29/12 15 23 28 is
@@ -1117,11 +1115,13 @@ the answer says it should: 6 19 6/8 13 10 has a unique solution, no symmetry,
 no forced move and no magic block. That must be the puzzle meant.
 
 @<Look at the puzzle that cannot exist@>=
-a, _, _ := shapes()
-printed := []int{6, 19, 6, 8, 11, 10}
-fmt.Printf("%s: across %d, down %d\n", show(printed),
-	printed[0]+printed[1]+printed[2], printed[3]+printed[4]+printed[5])
-@<Try every repair that changes one clue@>
+{
+	a, _, _ := shapes()
+	printed := []int{6, 19, 6, 8, 11, 10}
+	fmt.Printf("%s: across %d, down %d\n", show(printed),
+		printed[0]+printed[1]+printed[2], printed[3]+printed[4]+printed[5])
+	@<Try every repair that changes one clue@>
+}
 
 @ @<Try every repair that changes one clue@>=
 for i := range 6 {

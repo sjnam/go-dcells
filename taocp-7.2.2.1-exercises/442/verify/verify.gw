@@ -178,9 +178,7 @@ is the whole point: two different histories that leave the same frontier have
 the same future.
 @<The frontier@>=
 func build(i int, s state) bdd.Func {
-	if i == m*n {
-		@<Accept or reject the finished board@>
-	}
+	if i == m*n @<Accept or reject the finished board@>
 	s = canon(s)
 	k := key(s, i)
 	if f, ok := memo[k]; ok {
@@ -207,18 +205,20 @@ exactly one component still on the frontier---unless a component was completed
 earlier, in which case it was the only one and nothing white may have followed
 it.
 @<Accept or reject the finished board@>=
-var d int
-var last int8
-for c := 0; c < n; c++ {
-	if v := s.comp[c]; v != black && v != last {
-		d++
-		last = v
+{
+	var d int
+	var last int8
+	for c := 0; c < n; c++ {
+		if v := s.comp[c]; v != black && v != last {
+			d++
+			last = v
+		}
 	}
+	if (s.closed && d == 0) || (!s.closed && d == 1) {
+		return z.Unit()
+	}
+	return z.Empty()
 }
-if (s.closed && d == 0) || (!s.closed && d == 1) {
-	return z.Unit()
-}
-return z.Empty()
 
 @ A black cell may not touch a black neighbor. Note which branch carries the
 ZDD element: the family is a family of {\it black\/} sets.
@@ -762,24 +762,24 @@ func gallery(N int) {
 		h, v, t := g.maps()
 		_, found := g.fixedCovers([]func(int) int{h, v, t})
 		fmt.Printf("n = %d: %d of them\n", a, len(found))
-		for _, b := range found {
-			@<Draw one cover@>
-		}
+		for _, b := range found @<Draw one cover@>
 	}
 }
 
 @ @<Draw one cover@>=
-for r := 0; r < a; r++ {
-	line := "   "
-	for c := 0; c < a; c++ {
-		if b.has(r*a + c) {
-			line += "#"
-		} else {
-			line += "."
+{
+	for r := 0; r < a; r++ {
+		line := "   "
+		for c := 0; c < a; c++ {
+			if b.has(r*a + c) {
+				line += "#"
+			} else {
+				line += "."
+			}
 		}
+		fmt.Println(line)
 	}
-	fmt.Println(line)
+	fmt.Println()
 }
-fmt.Println()
 
 @* Index.

@@ -446,9 +446,7 @@ if *mpfile != "" {
 	fmt.Fprintln(w, "% Written by verify.go -mp; read by luamplib and by mpost.")
 	fmt.Fprintln(w, "beginfig(1);")
 	fmt.Fprintln(w, "  u := 11bp; color cut; cut := (.35,.35,1);")
-	for k, sets := range panels {
-		@<Write panel |k|, the cover |sets|@>
-	}
+	for k, sets := range panels @<Write panel |k|, the cover |sets|@>
 	fmt.Fprintln(w, "endfig;")
 	w.Flush()
 	f.Close()
@@ -458,37 +456,39 @@ if *mpfile != "" {
 circles on top. The largest state, California, gets radius $0.6u$.
 
 @<Write panel |k|, the cover |sets|@>=
-at := func(v int) string {
-	q := place[name[v]]
-	return fmt.Sprintf("(%d*u,%d*u)", 14*k+q[0], -q[1])
-}
-cluster := make([]int, n)
-for c, s := range sets {
-	for t := s; t != 0; t &= t - 1 {
-		cluster[bits.TrailingZeros64(t)] = c
+{
+	at := func(v int) string {
+		q := place[name[v]]
+		return fmt.Sprintf("(%d*u,%d*u)", 14*k+q[0], -q[1])
 	}
-}
-for pass := 0; pass < 2; pass++ {
-	for u := 0; u < n; u++ {
-		for t := adj[u] &^ (uint64(1)<<(u+1) - 1); t != 0; t &= t - 1 {
-			v := bits.TrailingZeros64(t)
-			if same := cluster[u] == cluster[v]; same && pass == 1 {
-				fmt.Fprintf(w, "  draw %s--%s withpen pencircle scaled 1.2bp;\n",
-					at(u), at(v))
-			} else if !same && pass == 0 {
-				fmt.Fprintf(w, "  draw %s--%s dashed evenly scaled .5 "+
-					"withpen pencircle scaled .4bp withcolor cut;\n", at(u), at(v))
+	cluster := make([]int, n)
+	for c, s := range sets {
+		for t := s; t != 0; t &= t - 1 {
+			cluster[bits.TrailingZeros64(t)] = c
+		}
+	}
+	for pass := 0; pass < 2; pass++ {
+		for u := 0; u < n; u++ {
+			for t := adj[u] &^ (uint64(1)<<(u+1) - 1); t != 0; t &= t - 1 {
+				v := bits.TrailingZeros64(t)
+				if same := cluster[u] == cluster[v]; same && pass == 1 {
+					fmt.Fprintf(w, "  draw %s--%s withpen pencircle scaled 1.2bp;\n",
+						at(u), at(v))
+				} else if !same && pass == 0 {
+					fmt.Fprintf(w, "  draw %s--%s dashed evenly scaled .5 "+
+						"withpen pencircle scaled .4bp withcolor cut;\n", at(u), at(v))
+				}
 			}
 		}
 	}
-}
-big := float64(pop[index["CA"]])
-for v := 0; v < n; v++ {
-	r := 0.6 * math.Sqrt(float64(pop[v])/big)
-	fmt.Fprintf(w, "  fill fullcircle scaled (%.3f*u) shifted %s withcolor (1,.5,0);\n",
-		2*r, at(v))
-	fmt.Fprintf(w, "  draw fullcircle scaled (%.3f*u) shifted %s "+
-		"withpen pencircle scaled .5bp;\n", 2*r, at(v))
+	big := float64(pop[index["CA"]])
+	for v := 0; v < n; v++ {
+		r := 0.6 * math.Sqrt(float64(pop[v])/big)
+		fmt.Fprintf(w, "  fill fullcircle scaled (%.3f*u) shifted %s withcolor (1,.5,0);\n",
+			2*r, at(v))
+		fmt.Fprintf(w, "  draw fullcircle scaled (%.3f*u) shifted %s "+
+			"withpen pencircle scaled .5bp;\n", 2*r, at(v))
+	}
 }
 
 @* What came out.

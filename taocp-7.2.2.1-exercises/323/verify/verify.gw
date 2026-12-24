@@ -60,21 +60,13 @@ mode := flag.String("mode", "all", "pieces, pack, dual, pixel, tilings, or all")
 flag.Parse()
 
 @ @<Do what the mode asks@>=
-if *mode == "pieces" || *mode == "all" {
-	@<Count the polyskews@>
-}
+if *mode == "pieces" || *mode == "all" @<Count the polyskews@>
 if *mode == "pack" || *mode == "all" {
 	@<Fill the frames@>
 }
-if *mode == "dual" || *mode == "all" {
-	@<Pair up the solutions@>
-}
-if *mode == "pixel" || *mode == "all" {
-	@<Fill the frames through the pixel reduction@>
-}
-if *mode == "tilings" || *mode == "all" {
-	@<Skew every arrangement of ten tetrominoes@>
-}
+if *mode == "dual" || *mode == "all" @<Pair up the solutions@>
+if *mode == "pixel" || *mode == "all" @<Fill the frames through the pixel reduction@>
+if *mode == "tilings" || *mode == "all" @<Skew every arrangement of ten tetrominoes@>
 
 @* The skewed grid. Part~(a) offers a coordinate system: skew the vertices
 $(m,n)$ of the square grid to
@@ -146,30 +138,30 @@ func symmetries() []sym {
 	var out []sym
 	for _, m := range mats {
 		for tx := 0; tx < 2; tx++ {
-			for ty := 0; ty < 2; ty++ {
-				@<Keep the map if it carries every kind of cell correctly@>
-			}
+			for ty := 0; ty < 2; ty++ @<Keep the map if it carries every kind of cell correctly@>
 		}
 	}
 	return out
 }
 
 @ @<Keep the map if it carries every kind of cell correctly@>=
-ok := true
-for x := 0; x < 2 && ok; x++ {
-	for y := 0; y < 2 && ok; y++ {
-		c := cell{x, y}
-		k, o := kindOf(c)
-		d := apply(m, c)
-		k2, o2 := kindOf(cell{d.x + tx, d.y + ty})
-		@<Work out what the image of |c| ought to be@>
-		if k2 != k || o2 != want {
-			ok = false
+{
+	ok := true
+	for x := 0; x < 2 && ok; x++ {
+		for y := 0; y < 2 && ok; y++ {
+			c := cell{x, y}
+			k, o := kindOf(c)
+			d := apply(m, c)
+			k2, o2 := kindOf(cell{d.x + tx, d.y + ty})
+			@<Work out what the image of |c| ought to be@>
+			if k2 != k || o2 != want {
+				ok = false
+			}
 		}
 	}
-}
-if ok {
-	out = append(out, sym{m, cell{tx, ty}})
+	if ok {
+		out = append(out, sym{m, cell{tx, ty}})
+	}
 }
 
 @ A rhombus stretched along $(1,-1)$ goes to one stretched along the image of
@@ -287,28 +279,28 @@ func grow(upto int) [][]shape {
 	all[1] = []shape{{cell{0, 0}}, {cell{1, 0}}}
 	for n := 2; n <= upto; n++ {
 		seen := map[string]bool{}
-		for _, s := range all[n-1] {
-			@<Add one cell to |s| in every way@>
-		}
+		for _, s := range all[n-1] @<Add one cell to |s| in every way@>
 	}
 	return all
 }
 
 @ @<Add one cell to |s| in every way@>=
-in := map[cell]bool{}
-for _, c := range s {
-	in[c] = true
-}
-for _, c := range s {
-	for _, d := range []cell{{c.x + 1, c.y}, {c.x - 1, c.y},
-		{c.x, c.y + 1}, {c.x, c.y - 1}} {
-		if in[d] {
-			continue
-		}
-		t := append(append(shape{}, s...), d).norm()
-		if k := t.canon(); !seen[k] {
-			seen[k] = true
-			all[n] = append(all[n], t)
+{
+	in := map[cell]bool{}
+	for _, c := range s {
+		in[c] = true
+	}
+	for _, c := range s {
+		for _, d := range []cell{{c.x + 1, c.y}, {c.x - 1, c.y},
+			{c.x, c.y + 1}, {c.x, c.y - 1}} {
+			if in[d] {
+				continue
+			}
+			t := append(append(shape{}, s...), d).norm()
+			if k := t.canon(); !seen[k] {
+				seen[k] = true
+				all[n] = append(all[n], t)
+			}
 		}
 	}
 }
@@ -340,24 +332,26 @@ exactly when the piece is not chiral, so counting the fixed ones is a way of
 seeing that list.
 
 @<Count the polyskews@>=
-all := grow(4)
-want := []int{0, 2, 1, 5, 10}
-for n := 1; n <= 4; n++ {
-	mark := "ok"
-	if len(all[n]) != want[n] {
-		mark = "MISMATCH"
+{
+	all := grow(4)
+	want := []int{0, 2, 1, 5, 10}
+	for n := 1; n <= 4; n++ {
+		mark := "ok"
+		if len(all[n]) != want[n] {
+			mark = "MISMATCH"
+		}
+		fmt.Printf("%d cells: %2d polyskews (the exercise says %2d)  %s\n",
+			n, len(all[n]), want[n], mark)
 	}
-	fmt.Printf("%d cells: %2d polyskews (the exercise says %2d)  %s\n",
-		n, len(all[n]), want[n], mark)
-}
-fixed := 0
-for _, s := range all[4] {
-	if s.dual().canon() == s.canon() {
-		fixed++
+	fixed := 0
+	for _, s := range all[4] {
+		if s.dual().canon() == s.canon() {
+			fixed++
+		}
 	}
+	fmt.Printf("the dual fixes %d tetraskews and swaps the other %d in pairs\n",
+		fixed, len(all[4])-fixed)
 }
-fmt.Printf("the dual fixes %d tetraskews and swaps the other %d in pairs\n",
-	fixed, len(all[4])-fixed)
 
 @* Packing a frame. A frame is a rectangle of cells, and the exact cover
 problem has one item per cell and one per piece. When the frame has more cells
@@ -388,41 +382,41 @@ func placements(s shape, frame map[cell]bool) [][]cell {
 	seen := map[string]bool{}
 	for _, im := range s.images() {
 		for dy := -40; dy <= 40; dy += 2 {
-			for dx := -40; dx <= 40; dx += 2 {
-				@<Keep the shifted image if it lies in the frame@>
-			}
+			for dx := -40; dx <= 40; dx += 2 @<Keep the shifted image if it lies in the frame@>
 		}
 	}
 	return out
 }
 
 @ @<Keep the shifted image if it lies in the frame@>=
-var p shape
-ok := true
-for _, c := range im {
-	d := cell{c.x + dx, c.y + dy}
-	if !frame[d] {
-		ok = false
-		break
+{
+	var p shape
+	ok := true
+	for _, c := range im {
+		d := cell{c.x + dx, c.y + dy}
+		if !frame[d] {
+			ok = false
+			break
+		}
+		p = append(p, d)
 	}
-	p = append(p, d)
-}
-if !ok {
-	continue
-}
-p = p.norm()
-for i := range p {
-	p[i] = cell{p[i].x + dx, p[i].y + dy}
-}
-sort.Slice(p, func(i, j int) bool {
-	if p[i].y != p[j].y {
-		return p[i].y < p[j].y
+	if !ok {
+		continue
 	}
-	return p[i].x < p[j].x
-})
-if k := p.key(); !seen[k] {
-	seen[k] = true
-	out = append(out, p)
+	p = p.norm()
+	for i := range p {
+		p[i] = cell{p[i].x + dx, p[i].y + dy}
+	}
+	sort.Slice(p, func(i, j int) bool {
+		if p[i].y != p[j].y {
+			return p[i].y < p[j].y
+		}
+		return p[i].x < p[j].x
+	})
+	if k := p.key(); !seen[k] {
+		seen[k] = true
+		out = append(out, p)
+	}
 }
 
 @ @<Functions@>=
@@ -729,18 +723,20 @@ cell is a whole cross or a whole diagonal---so the two monoskews stand in for
 the holes.
 
 @<Fill the frames through the pixel reduction@>=
-ps := grow(4)[4]
-withHoles := append(append([]shape{}, ps...), grow(1)[1]...)
-for _, d := range [][2]int{{10, 4}, {8, 5}, {21, 2}} {
-	f := rect(0, 0, d[0], d[1])
-	set := ps
-	if len(f) > 40 {
-		set = withHoles
+{
+	ps := grow(4)[4]
+	withHoles := append(append([]shape{}, ps...), grow(1)[1]...)
+	for _, d := range [][2]int{{10, 4}, {8, 5}, {21, 2}} {
+		f := rect(0, 0, d[0], d[1])
+		set := ps
+		if len(f) > 40 {
+			set = withHoles
+		}
+		in, nopt := pixProblem(f, set)
+		n, el := solve(in, 0)
+		fmt.Printf("%d x %2d through the pixels: %4d options, %7d solutions, %s\n",
+			d[1], d[0], nopt, n, el)
 	}
-	in, nopt := pixProblem(f, set)
-	n, el := solve(in, 0)
-	fmt.Printf("%d x %2d through the pixels: %4d options, %7d solutions, %s\n",
-		d[1], d[0], nopt, n, el)
 }
 
 @* Pairing the solutions. Answer 323 says the counts ``can be divided by 2,
@@ -804,9 +800,7 @@ func (s sol) unskewed(w, h int) string {
 		var parts []string
 		for _, cs := range s.piece {
 			var d []cell
-			for _, c := range cs {
-				@<Reflect |c| according to |k|@>
-			}
+			for _, c := range cs @<Reflect |c| according to |k|@>
 			parts = append(parts, shape(sorted(d)).key())
 		}
 		sort.Strings(parts)
@@ -818,30 +812,34 @@ func (s sol) unskewed(w, h int) string {
 }
 
 @ @<Reflect |c| according to |k|@>=
-x, y := c.x, c.y
-if k&1 == 1 {
-	x = w - 1 - x
+{
+	x, y := c.x, c.y
+	if k&1 == 1 {
+		x = w - 1 - x
+	}
+	if k&2 == 2 {
+		y = h - 1 - y
+	}
+	d = append(d, cell{x, y})
 }
-if k&2 == 2 {
-	y = h - 1 - y
-}
-d = append(d, cell{x, y})
 
 @ @<Pair up the solutions@>=
-ps := grow(4)[4]
-perm := make([]int, 10)
-byCanon := map[string]int{}
-for i, q := range ps {
-	byCanon[q.canon()] = i
-}
-for i, q := range ps {
-	perm[i] = byCanon[q.dual().canon()]
-}
-for _, d := range [][2]int{{10, 4}, {8, 5}} {
-	w, h := d[0], d[1]
-	@<Collect the solutions of this frame@>
-	@<Find the map that takes a solution to its dual@>
-	@<Say how the solutions pair up and where they come from@>
+{
+	ps := grow(4)[4]
+	perm := make([]int, 10)
+	byCanon := map[string]int{}
+	for i, q := range ps {
+		byCanon[q.canon()] = i
+	}
+	for i, q := range ps {
+		perm[i] = byCanon[q.dual().canon()]
+	}
+	for _, d := range [][2]int{{10, 4}, {8, 5}} {
+		w, h := d[0], d[1]
+		@<Collect the solutions of this frame@>
+		@<Find the map that takes a solution to its dual@>
+		@<Say how the solutions pair up and where they come from@>
+	}
 }
 
 @ @<Collect the solutions of this frame@>=
@@ -1033,14 +1031,16 @@ for _, n := range names {
 }
 
 @ @<Skew every arrangement of ten tetrominoes@>=
-ps := grow(4)[4]
-idx := map[string]int{}
-for i, q := range ps {
-	idx[q.canon()] = i
-}
-for _, d := range [][2]int{{10, 4}, {8, 5}} {
-	w, h := d[0], d[1]
-	@<Skew every arrangement of this rectangle@>
+{
+	ps := grow(4)[4]
+	idx := map[string]int{}
+	for i, q := range ps {
+		idx[q.canon()] = i
+	}
+	for _, d := range [][2]int{{10, 4}, {8, 5}} {
+		w, h := d[0], d[1]
+		@<Skew every arrangement of this rectangle@>
+	}
 }
 
 @ @<Skew every arrangement of this rectangle@>=

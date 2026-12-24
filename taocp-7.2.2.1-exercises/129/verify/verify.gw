@@ -268,41 +268,41 @@ here := map[string]bool{}
 for _, t := range hex {
 	here[t.name()] = true
 }
-for _, s := range symmetries() {
-	@<Measure one symmetry and print its row@>
-}
+for _, s := range symmetries() @<Measure one symmetry and print its row@>
 
 @ The order is read off by iterating the symmetry on one triangle until it
 comes home. An edge is fixed when some triangle's edge in direction |k| is
 carried to that same edge.
 
 @<Measure one symmetry and print its row@>=
-onto, fixed, ord := true, 0, 1
-for _, t := range hex {
-	u := s.apply(t)
-	if !here[u.name()] {
-		onto = false
-	}
-	if u.name() == t.name() {
-		fixed++
-	}
-	for n, v := 1, s.apply(t); v.name() != t.name(); n++ {
-		v = s.apply(v)
-		if n+1 > ord {
-			ord = n + 1
+{
+	onto, fixed, ord := true, 0, 1
+	for _, t := range hex {
+		u := s.apply(t)
+		if !here[u.name()] {
+			onto = false
+		}
+		if u.name() == t.name() {
+			fixed++
+		}
+		for n, v := 1, s.apply(t); v.name() != t.name(); n++ {
+			v = s.apply(v)
+			if n+1 > ord {
+				ord = n + 1
+			}
 		}
 	}
-}
-fe := map[string]bool{}
-for _, t := range hex {
-	for k := 0; k < 3; k++ {
-		if s.apply(t).edges()[slot[s.perm[k]]] == t.edges()[slot[k]] {
-			fe[t.edges()[slot[k]]] = true
+	fe := map[string]bool{}
+	for _, t := range hex {
+		for k := 0; k < 3; k++ {
+			if s.apply(t).edges()[slot[s.perm[k]]] == t.edges()[slot[k]] {
+				fe[t.edges()[slot[k]]] = true
+			}
 		}
 	}
+	fmt.Printf("%-32s order=%d fixed triangles=%2d fixed edges=%2d onto=%v\n",
+		s.name, ord, fixed, len(fe), onto)
 }
-fmt.Printf("%-32s order=%d fixed triangles=%2d fixed edges=%2d onto=%v\n",
-	s.name, ord, fixed, len(fe), onto)
 
 @ Coordinate $0$ is the slant that answer 126 writes with a slash, coordinate
 $1$ the horizontal edge, coordinate $2$ the other slant; so this table turns a
@@ -583,33 +583,33 @@ for _, h := range symmetries() {
 	if !strings.Contains(h.name, "reflection") && h.name != halfTurn {
 		continue
 	}
-	for _, pi := range involutions() {
-		@<Try one symmetry against one involution@>
-	}
+	for _, pi := range involutions() @<Try one symmetry against one involution@>
 }
 
 @ The half-turn against a fixed-point-free involution is the one case that has
 solutions, and there are $68$ million of them; that is the subject of the next
 section, so here it is only named.
 @<Try one symmetry against one involution@>=
-in, nopt := symModel(h, pi)
-fixed := 0
-for _, c := range []byte{'a', 'b', 'c', 'd'} {
-	if pi[c] == c {
-		fixed++
+{
+	in, nopt := symModel(h, pi)
+	fixed := 0
+	for _, c := range []byte{'a', 'b', 'c', 'd'} {
+		if pi[c] == c {
+			fixed++
+		}
 	}
+	if h.name == halfTurn && fixed == 0 {
+		fmt.Printf("%-30s %s %5d options (counted separately)\n",
+			h.name, piName(pi), nopt)
+		continue
+	}
+	n := 0
+	if nopt > 0 {
+		n, _, _ = solve(in)
+	}
+	fmt.Printf("%-30s %s %5d options %8d solutions\n",
+		h.name, piName(pi), nopt, n)
 }
-if h.name == halfTurn && fixed == 0 {
-	fmt.Printf("%-30s %s %5d options (counted separately)\n",
-		h.name, piName(pi), nopt)
-	continue
-}
-n := 0
-if nopt > 0 {
-	n, _, _ = solve(in)
-}
-fmt.Printf("%-30s %s %5d options %8d solutions\n",
-	h.name, piName(pi), nopt, n)
 
 @ @<Declarations@>=
 const halfTurn = "[0 1 2] flip=true rotation"
@@ -755,9 +755,7 @@ func weakGroup(gs []sym) (string, int) {
 	@<Choose an orbit representative for each triangle@>
 	@<Add one patch item per orbit@>
 	nopt := 0
-	for _, t := range hex {
-		@<Write the options for one triangle@>
-	}
+	for _, t := range hex @<Write the options for one triangle@>
 	return b.String(), nopt
 }
 
@@ -804,22 +802,24 @@ own options, and the reflection's effect on its three corners would go
 unsaid.
 
 @<Write the options for one triangle@>=
-r := byName[rep[t.name()]]
-var ways [][3]int
-for _, s := range gs {
-	if s.apply(r).name() == t.name() {
-		ways = append(ways, s.perm)
+{
+	r := byName[rep[t.name()]]
+	var ways [][3]int
+	for _, s := range gs {
+		if s.apply(r).name() == t.name() {
+			ways = append(ways, s.perm)
+		}
 	}
-}
-e := t.edges()
-for i := 0; i < 64; i++ {
-	c := triple(i)
-	@<Skip the option if it breaks the solid-tile rule@>
-	@<Work out the patch colour, or skip the option@>
-	fmt.Fprintf(&b, "%s %s %s:%c %s:%c %s:%c w%s:%d\n",
-		t.name(), canon(c), e[0], c[0], e[1], c[1], e[2], c[2],
-		rep[t.name()], v)
-	nopt++
+	e := t.edges()
+	for i := 0; i < 64; i++ {
+		c := triple(i)
+		@<Skip the option if it breaks the solid-tile rule@>
+		@<Work out the patch colour, or skip the option@>
+		fmt.Fprintf(&b, "%s %s %s:%c %s:%c %s:%c w%s:%d\n",
+			t.name(), canon(c), e[0], c[0], e[1], c[1], e[2], c[2],
+			rep[t.name()], v)
+		nopt++
+	}
 }
 
 @ @<Work out the patch colour, or skip the option@>=

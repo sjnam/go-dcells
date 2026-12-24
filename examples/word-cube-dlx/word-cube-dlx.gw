@@ -77,9 +77,7 @@ const (
 func main() {
 	@<Process the command line@>
 	@<Read the words@>
-	if dlxOnly {
-		@<Print only the \.{DLX} file and quit@>
-	}
+	if dlxOnly @<Print only the \.{DLX} file and quit@>
 	@<Count the cubes with dancing cells@>
 	@<Report the count@>
 }
@@ -292,9 +290,7 @@ words that we have read.
 @<Print the options@>=
 for i := 0; i < n; i++ {
 	for j := i; j < n; j++ {
-		for _, w := range words {
-			@<Print the option that puts |w| into line $(i,j)$@>
-		}
+		for _, w := range words @<Print the option that puts |w| into line $(i,j)$@>
 	}
 }
 
@@ -302,14 +298,16 @@ for i := 0; i < n; i++ {
 the color.
 
 @<Print the option that puts |w| into line $(i,j)$@>=
-fmt.Fprintf(out, "L%d%d", i, j)
-for c := 0; c < n; c++ {
-	fmt.Fprintf(out, " %s:%c", cell(i, j, c), w[c])
+{
+	fmt.Fprintf(out, "L%d%d", i, j)
+	for c := 0; c < n; c++ {
+		fmt.Fprintf(out, " %s:%c", cell(i, j, c), w[c])
+	}
+	if distinct {
+		fmt.Fprintf(out, " W%s", w)
+	}
+	out.WriteByte('\n')
 }
-if distinct {
-	fmt.Fprintf(out, " W%s", w)
-}
-out.WriteByte('\n')
 
 @ The name of a cell consists of its three subscripts in sorted order. A sorting
 network with three comparisons is all we need to put three numbers in order.
@@ -335,14 +333,16 @@ standard error file how much was printed. The standard output has to go to a
 solver as it is, so we must not mix anything else into it.
 
 @<Print only the \.{DLX} file and quit@>=
-emit(os.Stdout)
-sec := ncells
-if distinct {
-	sec += len(words)
+{
+	emit(os.Stdout)
+	sec := ncells
+	if distinct {
+		sec += len(words)
+	}
+	fmt.Fprintf(os.Stderr, "%d words: %d+%d items and %d options written.\n",
+		len(words), nlines, sec, nlines*len(words))
+	return
 }
-fmt.Fprintf(os.Stderr, "%d words: %d+%d items and %d options written.\n",
-	len(words), nlines, sec, nlines*len(words))
-return
 
 @* Calling the dancing cells.
 The method |Dance| of a solver takes an |io.Reader|. There may be 86{,}355

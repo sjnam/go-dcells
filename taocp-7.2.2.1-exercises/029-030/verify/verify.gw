@@ -581,9 +581,7 @@ t := tree(*spec)
 m := makeMatrix(t)
 fmt.Printf("tree %s: %d nodes\n", t, t.size())
 fmt.Printf("matrix: %d columns, %d rows\n", m.ncol, len(m.rows))
-if m.ncol <= 40 {
-	@<Print the matrix as an array of bits@>
-}
+if m.ncol <= 40 @<Print the matrix as an array of bits@>
 tr := algX(m)
 fmt.Printf("Algorithm X: %d nodes, %d solutions, %d non-unique minima\n",
 	tr.nodes, tr.solutions, tr.ties)
@@ -591,15 +589,17 @@ fmt.Printf("backtrack tree = %s\n", tr.shape)
 fmt.Printf("shape equals T: %v\n", sameShape(t, tr.shape))
 
 @ @<Print the matrix as an array of bits@>=
-for _, r := range m.rows {
-	line := make([]byte, m.ncol)
-	for i := range line {
-		line[i] = '0'
+{
+	for _, r := range m.rows {
+		line := make([]byte, m.ncol)
+		for i := range line {
+			line[i] = '0'
+		}
+		for _, c := range r {
+			line[c] = '1'
+		}
+		fmt.Printf("%s\n", line)
 	}
-	for _, c := range r {
-		line[c] = '1'
-	}
-	fmt.Printf("%s\n", line)
 }
 
 @ The same matrix in \.{DLX} text, which is what both of our engines read. Every
@@ -657,9 +657,7 @@ every way of designating its leaves, both versions of answer 30. Ten nodes gives
 @<Try every small tree@>=
 total, bad := 0, 0
 for n := 1; n <= *upto; n++ {
-	for _, t := range allTrees(n) {
-		@<Try every way of designating leaves as solutions@>
-	}
+	for _, t := range allTrees(n) @<Try every way of designating leaves as solutions@>
 }
 fmt.Printf("errata=%v: %d (tree, marking) pairs, %d failures\n",
 	errata, total, bad)
@@ -667,15 +665,17 @@ fmt.Printf("errata=%v: %d (tree, marking) pairs, %d failures\n",
 @ There are $2^L$ markings of a tree with $L$ leaves, and the bits of a counter
 name them.
 @<Try every way of designating leaves as solutions@>=
-ls := leaves(t)
-for mask := 0; mask < 1<<len(ls); mask++ {
-	c := clone(t)
-	cls := leaves(c)
-	for i := range cls {
-		cls[i].sol = mask&(1<<i) != 0
+{
+	ls := leaves(t)
+	for mask := 0; mask < 1<<len(ls); mask++ {
+		c := clone(t)
+		cls := leaves(c)
+		for i := range cls {
+			cls[i].sol = mask&(1<<i) != 0
+		}
+		total++
+		@<Judge this tree and marking@>
 	}
-	total++
-	@<Judge this tree and marking@>
 }
 
 @ Four things must hold. The backtrack tree must have the shape we asked for; it

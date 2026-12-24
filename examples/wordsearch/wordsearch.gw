@@ -118,9 +118,7 @@ for _, word := range words {
 	@<Put the reversed word into |rev|@>
 	for _, a := range [][]rune{runew, rev} {
 		for r := range ht {
-			for c := range wd {
-				@<Write the options for the four directions from cell |(r,c)|@>
-			}
+			for c := range wd @<Write the options for the four directions from cell |(r,c)|@>
 		}
 	}
 }
@@ -133,33 +131,35 @@ for i, ch := range runew {
 
 @ For each direction we make sure that the word does not run off the board.
 @<Write the options for the four directions from cell |(r,c)|@>=
-if c+wlen <= wd { // across
-	fmt.Fprintf(pw, "%s ", word)
-	for i := range wlen {
-		fmt.Fprintf(pw, "%x%x:%c ", r, c+i, a[i])
+{
+	if c+wlen <= wd { // across
+		fmt.Fprintf(pw, "%s ", word)
+		for i := range wlen {
+			fmt.Fprintf(pw, "%x%x:%c ", r, c+i, a[i])
+		}
+		fmt.Fprintln(pw)
 	}
-	fmt.Fprintln(pw)
-}
-if r+wlen <= ht { // down
-	fmt.Fprintf(pw, "%s ", word)
-	for i := range wlen {
-		fmt.Fprintf(pw, "%x%x:%c ", r+i, c, a[i])
+	if r+wlen <= ht { // down
+		fmt.Fprintf(pw, "%s ", word)
+		for i := range wlen {
+			fmt.Fprintf(pw, "%x%x:%c ", r+i, c, a[i])
+		}
+		fmt.Fprintln(pw)
 	}
-	fmt.Fprintln(pw)
-}
-if r+wlen <= ht && c-wlen+1 >= 0 { // down to the left
-	fmt.Fprintf(pw, "%s ", word)
-	for i := range wlen {
-		fmt.Fprintf(pw, "%x%x:%c ", r+i, c-i, a[i])
+	if r+wlen <= ht && c-wlen+1 >= 0 { // down to the left
+		fmt.Fprintf(pw, "%s ", word)
+		for i := range wlen {
+			fmt.Fprintf(pw, "%x%x:%c ", r+i, c-i, a[i])
+		}
+		fmt.Fprintln(pw)
 	}
-	fmt.Fprintln(pw)
-}
-if r+wlen <= ht && c+wlen <= wd { // down to the right
-	fmt.Fprintf(pw, "%s ", word)
-	for i := range wlen {
-		fmt.Fprintf(pw, "%x%x:%c ", r+i, c+i, a[i])
+	if r+wlen <= ht && c+wlen <= wd { // down to the right
+		fmt.Fprintf(pw, "%s ", word)
+		for i := range wlen {
+			fmt.Fprintf(pw, "%x%x:%c ", r+i, c+i, a[i])
+		}
+		fmt.Fprintln(pw)
 	}
-	fmt.Fprintln(pw)
 }
 
 @ Each cover is one board. Some cells are still empty when all of the words are

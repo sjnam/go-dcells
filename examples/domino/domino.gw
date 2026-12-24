@@ -249,9 +249,7 @@ fmt.Printf("%s: %d cells, %d places for a domino\n", b.name, cellsUsed, d.Option
 fmt.Printf("Number of tilings: %s\n", comma(n))
 fmt.Printf("  %d diagram nodes, %d search nodes, %d signatures, %d hits\n",
 	d.Nodes(), s.Nodes(), s.Signatures(), s.Hits())
-if n.Sign() == 0 {
-	@<Stop here, because the board cannot be covered@>
-}
+if n.Sign() == 0 @<Stop here, because the board cannot be covered@>
 
 @ The chessboard without its corners is such a board. Two opposite corners have
 the same color, so thirty-one dominoes would have to cover thirty cells of one
@@ -259,8 +257,10 @@ color and thirty-two of the other. That is impossible, because every domino
 covers one cell of each color. Our program does not know this argument, but it
 does know the answer.
 @<Stop here, because the board cannot be covered@>=
-fmt.Println("This board cannot be covered.")
-os.Exit(0)
+{
+	fmt.Println("This board cannot be covered.")
+	os.Exit(0)
+}
 
 @* Comparing the count with a formula.
 For an Aztec diamond we can compare two integers. There must be exactly
@@ -316,19 +316,19 @@ if !ok {
 }
 fmt.Printf("\nThe heaviest tiling (score %d):\n", wt)
 draw(b, best)
-if n.IsInt64() && n.Int64() <= 200000 {
-	@<Go through all the tilings to check the maximum@>
-}
+if n.IsInt64() && n.Int64() <= 200000 @<Go through all the tilings to check the maximum@>
 
 @ @<Go through all the tilings to check the maximum@>=
-top := 0
-for sol := range d.Solutions() {
-	if v := score(d, sol, weight); v > top {
-		top = v
+{
+	top := 0
+	for sol := range d.Solutions() {
+		if v := score(d, sol, weight); v > top {
+			top = v
+		}
 	}
+	fmt.Printf("  the maximum over all %s tilings is %d ... %s\n",
+		comma(n), top, verdict(top == wt))
 }
-fmt.Printf("  the maximum over all %s tilings is %d ... %s\n",
-	comma(n), top, verdict(top == wt))
 
 @* Pictures and odds and ends.
 The pictures are drawn just as the program in \hbox{\.{examples/partridge}}
